@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prime Lots — Sales &amp; Reservation Guide</title>
+<meta name="claude:search" content="A single-page property sales site for prime residential and commercial lots, laid out as a buyer's reservation guide. Visitors compare lot sizes and fees, follow five steps to reserve, check documentary requirements, terms and FAQs, then fill in an inquiry form they can copy. Stark black terminal-style design with white hairlines, an animated subdivision plat map and one acid-lemon accent; resembles a real estate subdivision landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ 1. TOP FIXED STACK ============ -->
+<div class="top" id="top">
+  <div class="strip" role="region" aria-label="Announcement">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 10v4h3l7 4V6L6 10H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <span class="msg">Reservations open — commercial lots on the main road have limited slots</span>
+    <a class="tag" href="#lots">Read more</a>
+    <button class="x" id="closeStrip" aria-label="Dismiss announcement">×</button>
+  </div>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="#hero" aria-label="Prime Lots home">PRIME LOTS <span>/ reservation guide</span></a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#lots">Properties <small>▾</small></a>
+        <a href="#steps">How to reserve</a>
+        <a href="#docs">Requirements</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="hdr-r">
+        <a class="demo" href="#reserve">Reserve a lot</a>
+        <button class="menu-b" id="menuB" aria-expanded="false" aria-controls="drawer">Menu</button>
+      </div>
+    </div>
+    <div class="drawer" id="drawer">
+      <a href="#lots">Properties</a><a href="#steps">How to reserve</a><a href="#docs">Requirements</a><a href="#terms">Terms</a><a href="#faq">FAQ</a><a href="#reserve">Inquiry form</a>
+    </div>
+  </header>
+</div>
+
+<!-- ============ 2. HERO — PLAT MAP ============ -->
+<section class="hero" id="hero">
+  <canvas id="plat" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <span class="kick">Property offering &amp; buyer’s reservation guide</span>
+    <h1 class="h-hero" aria-label="Invest in your future: prime residential and commercial lots available.">
+      <span class="ln lead" data-split>Invest in your future.</span>
+      <span class="ln" data-split>Prime residential &amp; commercial lots.</span>
+    </h1>
+    <p>Secure your dream property today with low, flexible reservation fees and hassle-free processing.</p>
+    <div class="cta-row"><a class="btn btn-lemon" href="#reserve">Reserve your lot</a><a class="btn btn-line" href="#lots">View available lots</a></div>
+  </div>
+</section>
+
+<!-- ============ 3. HIGHLIGHTS GRID ============ -->
+<section class="sec cap" id="highlights">
+  <div class="wrap">
+    <h2 class="h-sec"><span class="lead">Property</span> highlights &amp; amenities.</h2>
+    <div class="grid4">
+      <div class="cell">
+        <h3>Clean &amp; verified titles</h3>
+        <div class="dg"><svg viewBox="0 0 240 180" fill="none" stroke="#fff" stroke-width="1" aria-hidden="true">
+          <rect x="70" y="14" width="100" height="140"/><rect x="80" y="24" width="100" height="140" opacity=".35"/>
+          <line x1="84" y1="40" x2="156" y2="40"/><line x1="84" y1="56" x2="146" y2="56"/><line x1="84" y1="72" x2="156" y2="72"/><line x1="84" y1="88" x2="130" y2="88"/>
+          <circle cx="140" cy="124" r="16"/><path d="M132 124l6 6 11-12"/>
+          <line x1="10" y1="124" x2="70" y2="124" stroke-dasharray="2 4"/><line x1="180" y1="124" x2="230" y2="124" stroke-dasharray="2 4"/>
+          <text class="s" x="2" y="129" stroke="none">✦</text><text class="s" x="224" y="129" stroke="none">✦</text>
+        </svg></div>
+        <p>Guaranteed hassle-free transfer of ownership via Transfer Certificate of Title (TCT).</p>
+      </div>
+      <div class="cell">
+        <h3>Strategic location</h3>
+        <div class="dg"><svg viewBox="0 0 240 180" fill="none" stroke="#fff" stroke-width="1" aria-hidden="true">
+          <circle cx="120" cy="90" r="80" stroke-dasharray="2 4"/><circle cx="120" cy="90" r="52"/><circle cx="120" cy="90" r="24"/>
+          <path d="M120 70a12 12 0 0 1 12 12c0 9-12 22-12 22s-12-13-12-22a12 12 0 0 1 12-12z"/><circle cx="120" cy="82" r="3"/>
+          <rect x="166" y="40" width="10" height="10"/><rect x="60" y="128" width="10" height="10"/><rect x="186" y="118" width="10" height="10"/><rect x="40" y="56" width="10" height="10"/>
+          <text class="s" x="196" y="20" stroke="none">✦</text><text class="s" x="20" y="170" stroke="none">✦</text>
+        </svg></div>
+        <p>Minutes from the main highway, schools, public market and hospitals. <span class="blank">[Insert distance]</span></p>
+      </div>
+      <div class="cell">
+        <h3>Ready for development</h3>
+        <div class="dg"><svg viewBox="0 0 240 180" fill="none" stroke="#fff" stroke-width="1" aria-hidden="true">
+          <line x1="10" y1="70" x2="230" y2="70"/><line x1="10" y1="110" x2="230" y2="110"/>
+          <line x1="10" y1="90" x2="230" y2="90" stroke-dasharray="10 8"/>
+          <line x1="10" y1="122" x2="230" y2="122" stroke-dasharray="1 3"/>
+          <rect x="24" y="16" width="44" height="44"/><rect x="78" y="16" width="44" height="44"/><rect x="132" y="16" width="44" height="44"/><rect x="186" y="16" width="44" height="44"/>
+          <rect x="24" y="132" width="44" height="40"/><rect x="78" y="132" width="44" height="40"/><rect x="132" y="132" width="44" height="40"/>
+          <path d="M208 132v40M196 146h24" /><path d="M200 160l8 6 8-6"/>
+          <text class="s" x="94" y="44" stroke="none">✦</text>
+        </svg></div>
+        <p>Wide concrete roads, drainage systems, and ready access to water and electricity lines.</p>
+      </div>
+      <div class="cell">
+        <h3>Flexible payment terms</h3>
+        <div class="dg"><svg viewBox="0 0 240 180" fill="none" stroke="#fff" stroke-width="1" aria-hidden="true">
+          <line x1="10" y1="140" x2="230" y2="140"/>
+          <rect x="18" y="40" width="34" height="100"/>
+          <rect x="72" y="118" width="20" height="22"/><rect x="100" y="118" width="20" height="22"/><rect x="128" y="118" width="20" height="22"/><rect x="156" y="118" width="20" height="22"/><rect x="184" y="118" width="20" height="22"/>
+          <path d="M72 100h132" stroke-dasharray="2 4"/><path d="M60 40c40 0 40 60 80 60s40 0 64 0" />
+          <text x="22" y="34" fill="#fff" stroke="none" font-family="IBM Plex Mono" font-size="9">SPOT</text>
+          <text x="72" y="160" fill="#fff" stroke="none" font-family="IBM Plex Mono" font-size="9">INSTALLMENT</text>
+          <text class="s" x="30" y="96" stroke="none">✦</text>
+        </svg></div>
+        <p>Spot Cash with discounts, or installments up to <span class="blank">[No.]</span> years to pay — 0% interest for the first <span class="blank">[No.]</span> months.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. AVAILABLE LOTS + TERMS PANELS ============ -->
+<section class="sec atmo" id="lots">
+  <div class="wrap prod">
+    <h2 class="h-sec"><span class="lead">Available</span> properties.</h2>
+    <p class="sub">The current schedule of lot classifications. Reservation fees are 100% deductible from the Total Contract Price.</p>
+    <div class="cards" id="cards"></div>
+    <p class="note">Dashed fields are placeholders from the guide — replace with project pricing and the reservation schedule before distribution.</p>
+
+    <div class="split" id="terms">
+      <div class="stack">
+        <div class="panel">
+          <div class="ph"><span><span class="m">TERMS</span> / reservation_conditions</span><button class="copy" data-copy="j1">Copy</button></div>
+          <pre id="j1"><svg class="px" viewBox="0 0 11 11" aria-hidden="true"><g fill="#fff"><rect x="0" y="0" width="2" height="2"/><rect x="3" y="0" width="2" height="2" opacity=".4"/><rect x="9" y="0" width="2" height="2"/><rect x="6" y="3" width="2" height="2"/><rect x="0" y="6" width="2" height="2" opacity=".4"/><rect x="3" y="6" width="2" height="2"/><rect x="9" y="6" width="2" height="2" opacity=".6"/><rect x="6" y="9" width="2" height="2"/></g><rect x="9" y="3" width="2" height="2" fill="#f2ff66"/></svg>{
+  <span class="k">"validity_period"</span>: "30 calendar days off the market",
+  <span class="k">"on_lapse"</span>: "forfeited if down payment or first
+     amortization is unpaid; lot reopens",
+  <span class="k">"refundable"</span>: false,
+  <span class="k">"transferable_to_person"</span>: false,
+  <span class="k">"transfer_to_other_lot"</span>: "may be requested
+     before contract signing",
+  <span class="k">"deductible_from_tcp"</span>: "100%",
+  <span class="k">"receipt"</span>: "Official Receipt (OR) or
+     Acknowledgment Receipt for every payment"
+}</pre>
+        </div>
+        <div class="panel">
+          <div class="ph"><span><span class="m">PAY</span> / official_channels</span><button class="copy" data-copy="j2">Copy</button></div>
+          <pre id="j2">{
+  <span class="k">"bank_transfer"</span>: "[Bank Name – Account Name – Account No.]",
+  <span class="k">"e_wallet"</span>: ["GCash", "Maya"],
+  <span class="k">"over_the_counter"</span>: "cash at our office",
+  <span class="k">"issued_by"</span>: "[Your Company/Developer Name]"
+}</pre>
+        </div>
+      </div>
+      <div class="copytxt">
+        <h2 class="h-sec"><span class="lead">Hold</span> your lot for 30 calendar days.</h2>
+        <p>A paid reservation takes your specific lot off the market. Settle the down payment or first monthly amortization within that window, or the reservation is forfeited and the lot reopens to the public.</p>
+        <p>Reservation fees are strictly non-refundable and cannot be transferred to another person, though you may request a move to a different available lot in the same project before contract signing.</p>
+        <p>Always ask for an Official Receipt or Acknowledgment Receipt issued by <span class="blank">[Your Company/Developer Name]</span> for every payment, and verify account details through official channels before transferring funds.</p>
+        <a class="btn btn-line" href="#steps">See how to reserve</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. STEPS — BRACKET TREE ============ -->
+<section class="sec" id="steps">
+  <div class="wrap tree">
+    <div>
+      <h2 class="h-sec"><span class="lead">Reserve</span> your lot in five steps.</h2>
+      <p class="intro">Follow these steps to lock in your chosen property and keep other buyers from claiming it.</p>
+      <a class="btn btn-line" href="#reserve">Start your reservation</a>
+    </div>
+    <ul class="spine">
+      <li><i></i><div><b>Choose your preferred lot</b>Browse our subdivision map or contact our sales team to verify real-time lot availability, dimensions and exact pricing.</div></li>
+      <li><i></i><div><b>Schedule a site tripping</b>Optional but recommended. Visit in person or request a live virtual tour with our licensed real estate agents to inspect the exact location, neighborhood and boundaries.</div></li>
+      <li><i></i><div><b>Fill out the reservation agreement</b>Complete the official Buyer’s Information Sheet (BIS) and Reservation Agreement Form, available online or at our office.</div></li>
+      <li><i></i><div><b>Pay the reservation fee</b>Settle via bank transfer, GCash/Maya, or over-the-counter cash. The fee is 100% deductible from your Total Contract Price and holds the lot exclusively under your name for 30 calendar days.</div></li>
+      <li><i></i><div><b>Submit requirements &amp; finalize terms</b>Within 7 days of reservation, send a clear photo or scan of your payment receipt with your initial documentary requirements so we can draft your Contract to Sell (CTS).</div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 6. STATEMENT + REQUIREMENTS CHECKERBOARD ============ -->
+<section class="sec stmt" id="docs">
+  <div class="wrap">
+    <h2><span class="lead">Prepare</span> your documents once, sign with confidence.</h2>
+    <p>Have these ready to ensure smooth processing of your reservation and Contract to Sell. Tick each one off as you gather it.</p>
+  </div>
+</section>
+<section class="sec atmo b" style="padding-top:96px">
+  <div class="wrap comp" id="comp"></div>
+  <p class="prog" id="prog" aria-live="polite"></p>
+</section>
+
+<!-- ============ 7. FAQ ============ -->
+<section class="sec" id="faq" style="padding-top:var(--sec)">
+  <div class="wrap faq">
+    <h2 class="h-sec"><span class="lead">Frequently</span> asked questions.</h2>
+    <div class="qa">
+      <details open><summary>Can I reserve a lot if I am currently working abroad (OFW)?</summary><p>Yes. You can complete the entire reservation process online. You only need to assign a trusted representative in the Philippines through a Consularized or Apostilled Special Power of Attorney (SPA) to sign physical documents on your behalf.</p></details>
+      <details><summary>Is the reservation fee deducted from the total price of the land?</summary><p>Yes. 100% of your reservation fee is deducted from your Total Contract Price or your required Down Payment.</p></details>
+      <details><summary>What happens if I cancel after paying the reservation fee?</summary><p>As stated in the reservation agreement, the fee is non-refundable. It covers administrative processing and the opportunity cost of holding the property off the market. You may, however, request a transfer to a different available lot within the same project before contract signing.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. INQUIRY & RESERVATION FORM ============ -->
+<section class="sec form-sec" id="reserve">
+  <div class="wrap fgrid">
+    <div>
+      <h2 class="h-sec"><span class="lead">Start</span> your reservation.</h2>
+      <p class="intro">Complete the form to initiate your lot reservation, book a site tripping, or request a sample payment computation.</p>
+      <dl class="contact">
+        <div><dt>Office address</dt><dd><span class="blank">[Insert full office address]</span></dd></div>
+        <div><dt>Phone / Viber / WhatsApp</dt><dd><span class="blank">[Insert phone number]</span></dd></div>
+        <div><dt>Official email</dt><dd><span class="blank">[Insert official email address]</span></dd></div>
+        <div><dt>Payment channels</dt><dd><span class="blank">[Bank Name – Account Name – Account No.]</span></dd></div>
+      </dl>
+      <p class="warn">Always verify account details through official channels before transferring funds.</p>
+    </div>
+    <form id="inq" novalidate>
+      <div class="fh">Applicant &amp; reservation details <span>* required</span></div>
+      <div class="fields">
+        <div class="fld"><label for="f-name">Full name *</label><input id="f-name" name="name" type="text" autocomplete="name"><span class="err" data-for="name"></span></div>
+        <div class="fld"><label for="f-email">Email address</label><input id="f-email" name="email" type="email" autocomplete="email"><span class="err" data-for="email"></span></div>
+        <div class="fld"><label for="f-tel">Mobile / Viber / WhatsApp *</label><input id="f-tel" name="tel" type="tel" autocomplete="tel" inputmode="tel"><span class="err" data-for="tel"></span></div>
+        <div class="fld"><label for="f-lot">Preferred lot number / size</label><input id="f-lot" name="lot" type="text" list="lotlist" placeholder="e.g. Residential Lot B — 150 sqm"><datalist id="lotlist"></datalist></div>
+        <fieldset class="fld full"><legend>Preferred action *</legend>
+          <div class="opts">
+            <label class="opt"><input type="checkbox" name="act" value="Book a site tripping"><span>Book a site tripping</span></label>
+            <label class="opt"><input type="checkbox" name="act" value="Request computation"><span>Request computation</span></label>
+            <label class="opt"><input type="checkbox" name="act" value="Ready to reserve"><span>Ready to reserve</span></label>
+          </div><span class="err" data-for="act"></span>
+        </fieldset>
+      </div>
+      <div class="fact">
+        <small>This page can’t send forms yet. Submitting prepares your inquiry so you can copy it into an email or message to our official contacts.</small>
+        <button class="btn btn-lemon" type="submit">Prepare inquiry</button>
+      </div>
+      <div class="out" id="out">
+        <div class="ph"><span><span class="m">INQUIRY</span> / ready to send</span><button class="copy" type="button" data-copy="outTxt">Copy</button></div>
+        <pre id="outTxt"></pre>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 9. FOOTER ============ -->
+<footer id="footer">
+  <div class="wrap">
+    <div class="fmain">
+      <div class="fl">
+        <a class="btn btn-line" href="#reserve">Talk to us</a>
+        <div class="mark" aria-label="Prime Lots">PRIME<br>LOTS</div>
+      </div>
+      <div class="fr">
+        <div><h4>Properties</h4><ul><li><a href="#lots">Residential Lot A</a></li><li><a href="#lots">Residential Lot B</a></li><li><a href="#lots">Commercial Lot</a></li><li><a href="#highlights">Amenities</a></li></ul></div>
+        <div><h4>Reserve</h4><ul><li><a href="#steps">How to reserve</a></li><li><a href="#docs">Requirements</a></li><li><a href="#terms">Terms</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+        <div><h4>Contact</h4><ul><li><a href="#reserve">Inquiry form</a></li><li><a href="#reserve">Site tripping</a></li><li><a href="#reserve">Computation</a></li><li><a href="#terms">Payment channels</a></li></ul></div>
+      </div>
+    </div>
+    <div class="fbar">
+      <span class="status"><span class="dot"></span>Reservations open</span>
+      <span class="legal">© 2026 [Your Company/Developer Name] · Prime Residential &amp; Commercial Lots</span>
+    </div>
+    <p class="fine">Reservation fees are non-refundable and non-transferable to another person. A paid reservation is valid for 30 calendar days. Prices, availability and payment terms are subject to the final Contract to Sell. Always secure an Official Receipt or Acknowledgment Receipt for every payment.</p>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
