@@ -14,7 +14,7 @@
   ];
   document.getElementById('cards').innerHTML = LOTS.map(l => `
     <article class="card">
-      <div class="card-top"><svg viewBox="0 0 56 56" fill="none" stroke="#fff" stroke-width="1" aria-hidden="true">${l.icon}</svg>
+      <div class="card-top"><svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${l.icon}</svg>
         <span class="st${l.status === 'Available' ? '' : ' lim'}">${esc(l.status)}</span></div>
       <h3>${esc(l.name)}</h3><p class="type">${esc(l.type)}</p>
       <div class="size">${l.sqm}<small>sqm</small></div>
@@ -38,12 +38,12 @@
     { t:'Marriage certificate', d:'Required if married. Your spouse’s valid IDs and signatures will also be required.',
       g:'<circle cx="84" cy="84" r="80"/><circle cx="68" cy="88" r="28"/><circle cx="100" cy="88" r="28"/><path d="M84 24v20M74 34h20"/>' },
     { t:'Special Power of Attorney (SPA)', d:'Required if buying through a representative, or if you are an Overseas Filipino Worker (OFW).',
-      g:'<circle cx="84" cy="84" r="80"/><polygon points="84,16 152,124 16,124"/><circle cx="84" cy="16" r="3" fill="#fff"/><circle cx="152" cy="124" r="3" fill="#fff"/><circle cx="16" cy="124" r="3" fill="#fff"/><path d="M60 92l16 14 32-34"/>' }
+      g:'<circle cx="84" cy="84" r="80"/><polygon points="84,16 152,124 16,124"/><circle cx="84" cy="16" r="3" fill="currentColor"/><circle cx="152" cy="124" r="3" fill="currentColor"/><circle cx="16" cy="124" r="3" fill="currentColor"/><path d="M60 92l16 14 32-34"/>' }
   ];
   const comp = document.getElementById('comp'), prog = document.getElementById('prog');
   comp.innerHTML = DOCS.map((x, i) => `
     <div class="cp" id="doc-${i}">
-      <svg viewBox="0 0 168 168" fill="none" stroke="#fff" stroke-width="1" aria-hidden="true">${x.g}<text x="140" y="34" fill="#f2ff66" stroke="none" font-size="14">✦</text></svg>
+      <svg viewBox="0 0 168 168" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${x.g}<text x="140" y="34" fill="#c9a24f" stroke="none" font-size="14">✦</text></svg>
       <div><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>
       <label class="tick"><input type="checkbox" data-doc="${i}"><span>I have this ready</span></label></div>
     </div>`).join('');
@@ -116,68 +116,65 @@
     out.classList.add('on'); out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
   });
 
-  // ---- Hero plat map canvas ----
+  // ---- Hero subdivision map canvas ----
   const cv = document.getElementById('plat'), cx = cv.getContext('2d');
-  const GLY = ['░','▒','▓'];
-  let W = 0, H = 0, lots = [], roads = [], cars = [], pick = null, scanX = 0;
+  let W = 0, H = 0, lots = [], roads = [], trees = [], pick = null, roadW = 30;
   const build = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    lots = []; roads = []; cars = [];
-    const lw = W < 700 ? 38 : 46, lh = W < 700 ? 52 : 62, road = 30;
-    let y = 130;
+    lots = []; roads = []; trees = [];
+    const lw = W < 700 ? 40 : 50, lh = W < 700 ? 54 : 64; roadW = 30;
+    let y = 140;
     while (y + lh * 2 < H - 30) {
-      roads.push(y - road / 2);
+      roads.push(y - roadW / 2);
       for (let r = 0; r < 2; r++) {
         for (let x = 20; x + lw < W - 10; x += lw) {
-          const gap = Math.floor((x - 20) / lw) % 7 === 6;
-          if (gap) continue;
-          lots.push({ x: Math.round(x) + .5, y: Math.round(y + r * lh) + .5, w: lw, h: lh,
-            res: Math.random() < .28, g: GLY[Math.random() * 3 | 0], glow: 0 });
+          const park = Math.floor((x - 20) / lw) % 7 === 6;
+          if (park) {
+            for (let t = 0; t < 3; t++) trees.push({ x: x + 8 + Math.random() * (lw - 16), y: y + r * lh + 10 + Math.random() * (lh - 20), r: 5 + Math.random() * 6, s: Math.random() });
+            continue;
+          }
+          lots.push({ x: Math.round(x) + .5, y: Math.round(y + r * lh) + .5, w: lw, h: lh, sold: Math.random() < .3 });
         }
       }
-      y += lh * 2 + road;
+      y += lh * 2 + roadW;
     }
-    roads.push(y - road / 2);
-    roads.forEach(ry => { for (let k = 0; k < 3; k++) cars.push({ y: ry + (k % 2 ? 4 : -4), x: Math.random() * W, len: 6 + Math.random() * 60, v: (k % 2 ? -1 : 1) * (1 + Math.random() * 4), th: Math.random() < .3 ? 2 : 1 }); });
-    const free = lots.filter(l => !l.res && l.x > W * .45);
+    roads.push(y - roadW / 2);
+    const free = lots.filter(l => !l.sold && l.x > W * .45 && l.x < W - 240);
     pick = free[Math.floor(free.length * .4)] || lots[0];
   };
-  const ro = new ResizeObserver(build); ro.observe(cv);
+  const ro = new ResizeObserver(() => { build(); if (reduce) draw(); }); ro.observe(cv);
+  const rr = (x, y, w, h, r) => { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); };
   let fr = 0;
   const draw = () => {
-    cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
-    cx.textBaseline = 'middle'; cx.textAlign = 'center'; cx.font = '13px "IBM Plex Mono", monospace';
-    scanX = (scanX + 3) % (W + 200);
+    cx.clearRect(0, 0, W, H);
+    for (const ry of roads) {
+      cx.fillStyle = 'rgba(244,236,217,.07)'; cx.fillRect(0, ry - roadW / 2 + 4, W, roadW - 8);
+      cx.fillStyle = 'rgba(244,236,217,.28)'; for (let x = 0; x < W; x += 18) cx.fillRect(x, ry, 9, 1);
+    }
+    cx.lineWidth = 1;
     for (const l of lots) {
-      const near = Math.abs(l.x + l.w / 2 - (scanX - 100)) < l.w;
-      if (near) l.glow = 1; else l.glow *= .94;
-      cx.strokeStyle = 'rgba(255,255,255,' + (.18 + l.glow * .5) + ')'; cx.lineWidth = 1;
-      cx.strokeRect(l.x, l.y, l.w, l.h);
-      if (l.res) {
-        if (fr % 40 === 0 && Math.random() < .2) l.g = GLY[Math.random() * 3 | 0];
-        cx.fillStyle = 'rgba(255,255,255,' + (.22 + l.glow * .4) + ')';
-        cx.fillText(l.g, l.x + l.w / 2, l.y + l.h / 2);
-      }
+      cx.fillStyle = l.sold ? 'rgba(244,236,217,.12)' : 'rgba(124,196,138,.09)';
+      cx.fillRect(l.x, l.y, l.w, l.h);
+      cx.strokeStyle = 'rgba(244,236,217,.24)'; cx.strokeRect(l.x, l.y, l.w, l.h);
+      if (l.sold) { cx.strokeStyle = 'rgba(244,236,217,.16)'; cx.beginPath(); cx.moveTo(l.x + 6, l.y + l.h - 6); cx.lineTo(l.x + l.w - 6, l.y + 6); cx.stroke(); }
     }
-    for (const ry of roads) { cx.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 0; x < W; x += 14) cx.fillRect(x, ry, 6, 1); }
-    for (const c of cars) {
-      c.x += c.v;
-      if (c.v > 0 && c.x > W) c.x = -c.len; if (c.v < 0 && c.x + c.len < 0) c.x = W;
-      cx.fillStyle = 'rgba(255,255,255,.7)'; cx.fillRect(c.x, c.y - c.th / 2, c.len, c.th);
+    for (const t of trees) {
+      cx.fillStyle = 'rgba(' + (t.s < .5 ? '124,196,138' : '93,158,104') + ',.45)';
+      cx.beginPath(); cx.arc(t.x, t.y, t.r, 0, Math.PI * 2); cx.fill();
     }
-    cx.fillStyle = 'rgba(255,255,255,.35)'; cx.fillRect(scanX - 100, 100, 1, H - 120);
-    if (pick) {
-      const on = !reduce ? (Math.sin(fr / 18) + 1) / 2 : 1;
-      cx.fillStyle = 'rgba(242,255,102,' + (.08 + on * .14) + ')'; cx.fillRect(pick.x, pick.y, pick.w, pick.h);
-      cx.strokeStyle = '#f2ff66'; cx.strokeRect(pick.x, pick.y, pick.w, pick.h);
-      cx.fillStyle = '#f2ff66'; cx.font = '14px sans-serif'; cx.fillText('✦', pick.x + pick.w / 2, pick.y + pick.h / 2);
-      const lx = Math.min(pick.x + pick.w + 14, W - 190), ly = pick.y - 8;
-      cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.beginPath(); cx.moveTo(pick.x + pick.w, pick.y + .5); cx.lineTo(lx, ly + .5); cx.stroke();
-      cx.textAlign = 'left'; cx.font = '700 11px "IBM Plex Mono", monospace'; cx.fillStyle = '#fff';
-      cx.fillText('LOT B · CORNER · 150 SQM', lx + 4, ly - 8);
-      cx.fillStyle = '#808080'; cx.font = '11px "IBM Plex Mono", monospace'; cx.fillText('STATUS: AVAILABLE', lx + 4, ly + 8);
+    if (pick && W >= 700) {
+      const on = !reduce ? (Math.sin(fr / 24) + 1) / 2 : 1;
+      cx.fillStyle = 'rgba(201,162,79,' + (.25 + on * .3) + ')'; cx.fillRect(pick.x, pick.y, pick.w, pick.h);
+      cx.strokeStyle = '#c9a24f'; cx.lineWidth = 2; cx.strokeRect(pick.x, pick.y, pick.w, pick.h); cx.lineWidth = 1;
+      const bw = 210, bh = 54, bx = Math.min(pick.x + pick.w + 18, W - bw - 10), by = pick.y - 30;
+      cx.strokeStyle = 'rgba(244,236,217,.6)'; cx.beginPath(); cx.moveTo(pick.x + pick.w, pick.y + 10); cx.lineTo(bx, by + bh / 2); cx.stroke();
+      cx.fillStyle = '#f4ecd9'; rr(bx, by, bw, bh, 8); cx.fill();
+      cx.textAlign = 'left'; cx.textBaseline = 'middle';
+      cx.fillStyle = '#14301f'; cx.font = '600 13px Inter, sans-serif'; cx.fillText('Lot B · Corner · 150 sqm', bx + 14, by + 19);
+      cx.fillStyle = '#4f8a5b'; cx.beginPath(); cx.arc(bx + 18, by + 37, 4, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#3e4a43'; cx.font = '500 12px Inter, sans-serif'; cx.fillText('Available for reservation', bx + 28, by + 37);
     }
     fr++;
     if (!reduce) requestAnimationFrame(draw);
