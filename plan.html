@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Plan — Choose Your Lot | Mendiola Lots</title>
+<meta name="description" content="Interactive site plan of the Mendiola subdivision. Tap an available lot to see its block, lot number and size, then send an inquiry to reserve it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="plan.css">
+</head>
+<body class="plan-page">
+
+<div class="top" id="top">
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="index.html" aria-label="Mendiola Lots home">MENDIOLA LOTS <span>/ site plan</span></a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html#lots">Properties</a>
+        <a href="index.html#steps">How to reserve</a>
+        <a href="plan.html" aria-current="page">Site plan</a>
+        <a href="index.html#docs">Requirements</a>
+        <a href="index.html#faq">FAQ</a>
+      </nav>
+      <div class="hdr-r">
+        <a class="demo" href="index.html#reserve">Reserve a lot</a>
+        <button class="menu-b" id="menuB" aria-expanded="false" aria-controls="drawer">Menu</button>
+      </div>
+    </div>
+    <div class="drawer" id="drawer">
+      <a href="index.html#lots">Properties</a><a href="index.html#steps">How to reserve</a><a href="plan.html">Site plan</a><a href="index.html#docs">Requirements</a><a href="index.html#faq">FAQ</a><a href="index.html#reserve">Reserve a lot / Inquiry form</a>
+    </div>
+  </header>
+</div>
+
+<section class="p-hero">
+  <div class="wrap">
+    <a class="p-back" href="index.html#steps">← How to reserve</a>
+    <span class="kick">Step 1 · Choose your preferred lot</span>
+    <h1>Pick your lot on the <span class="lead">site plan.</span></h1>
+    <p>Tap any available lot to see its block, lot number and size. When you’ve found the one you like, send it to us with the inquiry form and our sales team will confirm availability and pricing.</p>
+    <ul class="p-stats" id="stats" aria-label="Lot summary"></ul>
+  </div>
+</section>
+
+<main class="wrap p-main">
+  <section class="map-card" aria-label="Interactive site plan">
+    <div class="map-bar">
+      <div class="chips" role="group" aria-label="Show lots">
+        <button type="button" class="chip on" data-use="all" aria-pressed="true">All lots</button>
+        <button type="button" class="chip" data-use="R" aria-pressed="false">Residential</button>
+        <button type="button" class="chip" data-use="C" aria-pressed="false">Commercial</button>
+      </div>
+      <label class="sel-size">Size
+        <select id="size">
+          <option value="all">Any size</option>
+          <option value="0-100">Up to 100 sq.m.</option>
+          <option value="101-150">101–150 sq.m.</option>
+          <option value="151-99999">Over 150 sq.m.</option>
+        </select>
+      </label>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zOut" aria-label="Zoom out">−</button>
+        <button type="button" id="zFit" aria-label="Fit plan to screen">Fit</button>
+        <button type="button" id="zIn" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div class="map-scroll" id="scroll">
+      <svg id="map" role="group" aria-label="Mendiola subdivision site plan"></svg>
+    </div>
+    <ul class="legend" aria-label="Legend">
+      <li><i class="k-res"></i>Available · residential</li>
+      <li><i class="k-com"></i>Available · commercial</li>
+      <li><i class="k-tk"></i>Not available</li>
+      <li><i class="k-sel"></i>Your selection</li>
+      <li><i class="k-open"></i>Open space</li>
+    </ul>
+    <p class="map-hint">Zoom in to see lot numbers. On a computer you can drag the plan to move around.</p>
+  </section>
+
+  <aside class="side">
+    <div class="pick" id="pick" aria-live="polite"></div>
+    <div class="list-card">
+      <div class="list-h">
+        <h2>Available lots</h2>
+        <span id="count"></span>
+      </div>
+      <label class="search"><span class="sr">Find a lot</span><input id="q" type="search" placeholder="Find a lot, e.g. B3 L5" autocomplete="off"></label>
+      <div class="list" id="list"></div>
+    </div>
+  </aside>
+</main>
+
+<section class="wrap p-note">
+  <p><b>About this plan.</b> Lot shapes, classes and areas come from the Mendiola subdivision scheme plan. Block and lot numbers are for reference on this website; the official lot description is confirmed in your reservation documents. Availability changes daily, so our sales team will confirm your chosen lot before you pay anything.</p>
+</section>
+
+<div class="selbar" id="selbar" hidden>
+  <div><b id="sbName"></b><span id="sbMeta"></span></div>
+  <a class="btn btn-lemon" id="sbGo" href="index.html#reserve">Reserve</a>
+</div>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<footer>
+  <div class="wrap">
+    <div class="fbar">
+      <span class="legal">© 2026 Mendiola Lots · Prime Residential &amp; Commercial Lots</span>
+      <a class="staff" href="dashboard.html">Staff dashboard →</a>
+    </div>
+  </div>
+</footer>
+
+<script src="plan-data.js"></script>
+<script src="plan.js"></script>
+</body>
+</html>

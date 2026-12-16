@@ -167,6 +167,9 @@ p{margin:0}
 .spine li:hover i{background:var(--gold);color:var(--forest-2)}
 .spine li>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 26px}
 .spine b{display:block;font:600 24px/1.25 var(--serif);color:var(--ink);margin-bottom:6px}
+.step-btns{display:flex;flex-wrap:wrap;gap:12px}
+.step-link{display:table;margin-top:12px;font:600 15px/1.2 var(--sans);color:var(--forest);border-bottom:1.5px solid var(--gold);padding-bottom:2px}
+.step-link:hover{color:var(--gold-dark)}
 @media (max-width:900px){.tree{grid-template-columns:minmax(0,1fr);gap:48px}}
 @media (max-width:600px){.spine li{grid-template-columns:40px minmax(0,1fr);column-gap:14px}.spine i{width:40px;height:40px;font-size:19px}.spine::before{left:19px}.spine li>div{padding:18px}}
 

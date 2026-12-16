@@ -96,6 +96,9 @@
   const vals = () => ({ name: F('name').value.trim(), email: F('email').value.trim(), tel: F('tel').value.trim(), lot: F('lot').value.trim(),
     act: [...form.querySelectorAll('[name=act]:checked')].map(c => c.value) });
   form.addEventListener('input', () => { try { localStorage.setItem(DKEY, JSON.stringify(vals())); } catch (e) {} });
+  // a lot chosen on the site plan page arrives as ?lot=…
+  const picked = new URLSearchParams(location.search).get('lot');
+  if (picked) { F('lot').value = picked.slice(0, 120); try { localStorage.setItem(DKEY, JSON.stringify(vals())); } catch (e) {} }
   form.addEventListener('submit', e => {
     e.preventDefault();
     const v = vals(), err = {};
