@@ -73,14 +73,17 @@
   const sampleData = () => {
     const t = today(), d = n => addDays(t, n);
     const lots = [];
-    const mk = (block, n, type, category, sqm, price, status) => lots.push({ id: uid(), block: String(block), lot: String(n), type, category, sqm, price, status, notes: '' });
+    const planSqm = (b, n, fallback) => { const p = typeof PLAN !== 'undefined' && PLAN.lots.find(x => x.b === b && x.l === n); return p ? p.a : fallback; };
+    const mk = (block, n, type, category, sqm, price, status) => lots.push({ id: uid(), block: String(block), lot: String(n), type, category, sqm: planSqm(block, n, sqm), price, status, notes: '' });
     const st1 = ['sold', 'sold', 'reserved', 'available', 'available', 'sold', 'available', 'reserved'];
     const st2 = ['sold', 'available', 'reserved', 'available', 'sold', 'available', 'available', 'available'];
     const st3 = ['reserved', 'sold', 'available', 'available', 'available', 'available'];
-    st1.forEach((s, i) => mk(1, i + 1, 'Residential', 'Inner lot', 100, 3500, s));
-    st2.forEach((s, i) => mk(2, i + 1, 'Residential', 'Corner lot', 150, 3800, s));
-    st3.forEach((s, i) => mk(3, i + 1, 'Commercial', 'Main road frontage', 250, 6000, s));
-    const L = (b, n) => lots.find(l => l.block === String(b) && l.lot === String(n)).id;
+    // sample blocks follow the Mendiola site plan: Block 3 and Block 9 residential, Block 1 commercial
+    st1.forEach((s, i) => mk(3, i + 1, 'Residential', 'Inner lot', 100, 3500, s));
+    st2.forEach((s, i) => mk(9, i + 1, 'Residential', 'Corner lot', 150, 3800, s));
+    st3.forEach((s, i) => mk(1, i + 1, 'Commercial', 'Main road frontage', 250, 6000, s));
+    const MAP = { 1: 3, 2: 9, 3: 1 };
+    const L = (b, n) => lots.find(l => l.block === String(MAP[b]) && l.lot === String(n)).id;
     const reservations = [
       { id: uid(), lotId: L(1, 3), buyer: 'Maria Santos', phone: '0917 555 0123', email: 'maria.santos@example.com', date: d(-26), fee: 5000, status: 'active' },
       { id: uid(), lotId: L(1, 8), buyer: 'Jose Ramirez', phone: '0918 555 0456', email: '', date: d(-12), fee: 5000, status: 'active' },
@@ -181,8 +184,8 @@
   // ================= Dialog form =================
   const dlg = $('#dlg'), dlgBody = $('#dlgBody'), dlgForm = $('#dlgForm');
   let dlgSubmit = null;
-  const openForm = (type, id) => {
-    const S = SCHEMA[type], rec = id ? db[type].find(x => x.id === id) : S.defaults();
+  const openForm = (type, id, preset) => {
+    const S = SCHEMA[type], rec = id ? db[type].find(x => x.id === id) : { ...S.defaults(), ...preset };
     if (type === 'reservations' && !db.lots.length) { toast('Add a lot first, then reserve it.'); return; }
     $('#dlgTitle').textContent = (id ? 'Edit ' : 'New ') + S.one;
     $('#dlgSave').textContent = id ? 'Save changes' : 'Save';
@@ -408,15 +411,169 @@
   document.addEventListener('mousemove', e => { const t = e.target.closest('[data-tip]'); if (!t) return hideTip(); const [a, b] = t.dataset.tip.split('|'); showTip(e, `<b>${esc(a)}</b>${esc(b)}`); });
   document.addEventListener('scroll', hideTip, true);
 
+  // ================= Site plan =================
+  // Map of the Mendiola subdivision (plan-data.js). Each plan lot is matched to an inventory lot by block + lot number.
+  const SP = { built: false, zi: 0, sel: null, q: '', f: '' };
+  const SP_ZOOMS = [1, 1.5, 2, 3, 4];
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+  const planLots = () => (typeof PLAN === 'undefined' ? [] : PLAN.lots);
+  const recFor = p => db.lots.find(l => String(l.block).trim() === String(p.b) && String(l.lot).trim() === String(p.l));
+  const planState = p => { const r = recFor(p); return r ? (STATUS[r.status] ? r.status : 'available') : (p.s ? 'none' : 'occupied'); };
+  const SP_LABEL = { available: 'Available', reserved: 'Reserved', sold: 'Sold', none: 'Not in inventory', occupied: 'Occupied (on plan)' };
+  const planName = p => `Block ${p.b} · Lot ${p.l}`;
+  const planUse = p => p.u === 'C' ? 'Commercial' : 'Residential';
+  const newLotFromPlan = p => ({ block: String(p.b), lot: String(p.l), type: planUse(p), category: p.u === 'C' ? 'Main road frontage' : 'Inner lot', sqm: p.a,
+    status: p.s ? 'available' : 'sold', notes: p.s ? '' : 'Has an existing owner/occupant on the site plan' });
+
+  const buildSitePlan = () => {
+    const el = $('#tab-siteplan');
+    if (typeof PLAN === 'undefined') { el.innerHTML = '<div class="th"><h1>Site plan</h1></div><div class="panel empty"><b>Site plan unavailable</b>The plan file couldn’t be loaded. Refresh the page to try again.</div>'; return; }
+    el.innerHTML = `<div class="th"><div><h1>Site plan</h1><p class="sub">Mendiola subdivision · ${PLAN.lots.length} lots on the plan. Colours show each lot’s status in your inventory.</p></div></div>
+      <div class="toolbar">
+        <input type="search" placeholder="Find a lot, e.g. B3 L5" aria-label="Find a lot on the site plan" id="spQ">
+        <select id="spF" aria-label="Highlight lots">
+          <option value="">All lots</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option><option value="none">Not in inventory</option><option value="occupied">Occupied (on plan)</option>
+        </select>
+        <span class="sp"></span>
+        <div class="sp-zoom" role="group" aria-label="Zoom"><button type="button" id="spOut" aria-label="Zoom out">−</button><button type="button" id="spFit">Fit</button><button type="button" id="spIn" aria-label="Zoom in">+</button></div>
+        <button class="btn btn-ghost" type="button" id="spAddAll">Add plan lots to inventory</button>
+      </div>
+      <div class="sp-grid">
+        <div class="panel sp-map-card">
+          <div class="sp-scroll" id="spScroll"><svg id="spMap" role="group" aria-label="Site plan map"></svg></div>
+          <ul class="legend sp-legend" id="spLegend"></ul>
+        </div>
+        <div class="panel sp-side" id="spSide" aria-live="polite"></div>
+      </div>`;
+    const svg = $('#spMap'), PAD = 14, VW = PLAN.w + PAD * 2, VH = PLAN.h + PAD * 2;
+    svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${VW} ${VH}`);
+    const defs = svgEl('defs', {}, svg), pat = svgEl('pattern', { id: 'spHatch', width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    svgEl('rect', { width: 4, height: 4, fill: '#e6e0d3' }, pat); svgEl('rect', { width: 1.3, height: 4, fill: '#bdb5a3' }, pat);
+    svgEl('path', { d: PLAN.ground, fill: '#ebe5d8', stroke: '#ebe5d8', 'stroke-width': 12, 'stroke-linejoin': 'round' }, svg);
+    PLAN.open.forEach(o => svgEl('path', { d: o.d, fill: '#bcdcae' }, svg));
+    const gL = svgEl('g', {}, svg), gR = svgEl('g', {}, svg), gN = svgEl('g', {}, svg), gB = svgEl('g', {}, svg);
+    SP.ring = svgEl('path', { class: 'sp-ring', d: '' }, gR);
+    SP.shapes = PLAN.lots.map((p, i) => {
+      const path = svgEl('path', { d: p.d, class: 'sp-lot', 'data-i': i, tabindex: 0, role: 'button' }, gL);
+      const t = svgEl('text', { x: p.x, y: p.y, class: 'sp-num' }, gN); t.textContent = p.l;
+      return { path, t };
+    });
+    PLAN.blocks.forEach(b => {
+      const g = svgEl('g', { class: 'sp-blk', transform: `translate(${b.x} ${b.y})` }, gB), w = String(b.b).length * 6.4 + 14;
+      svgEl('rect', { x: -w / 2, y: -7, width: w, height: 14, rx: 7 }, g); svgEl('text', {}, g).textContent = 'B' + b.b;
+    });
+    const scroll = $('#spScroll');
+    SP.layout = (keep = true) => {
+      const cw = scroll.clientWidth, ch = scroll.clientHeight; if (!cw) return;
+      const cx = keep && scroll.scrollWidth ? (scroll.scrollLeft + cw / 2) / scroll.scrollWidth : 0.5, cy = keep && scroll.scrollHeight ? (scroll.scrollTop + ch / 2) / scroll.scrollHeight : 0.5;
+      const s = Math.min(cw / VW, ch / VH) * SP_ZOOMS[SP.zi];
+      svg.style.width = VW * s + 'px'; svg.style.height = VH * s + 'px';
+      svg.classList.toggle('z2', SP_ZOOMS[SP.zi] >= 2 || VH * s > 1500);
+      scroll.scrollLeft = cx * scroll.scrollWidth - cw / 2; scroll.scrollTop = cy * scroll.scrollHeight - ch / 2;
+      $('#spIn').disabled = SP.zi === SP_ZOOMS.length - 1; $('#spOut').disabled = SP.zi === 0; $('#spFit').disabled = SP.zi === 0;
+    };
+    const zoom = i => { SP.zi = Math.max(0, Math.min(SP_ZOOMS.length - 1, i)); SP.layout(); };
+    $('#spIn').addEventListener('click', () => zoom(SP.zi + 1));
+    $('#spOut').addEventListener('click', () => zoom(SP.zi - 1));
+    $('#spFit').addEventListener('click', () => zoom(0));
+    addEventListener('resize', () => { if (current() === 'siteplan') SP.layout(); });
+    $('#spQ').addEventListener('input', e => { SP.q = e.target.value; findLot(); });
+    $('#spF').addEventListener('change', e => { SP.f = e.target.value; paintPlan(); });
+    gL.addEventListener('click', e => { const p = e.target.closest('.sp-lot'); if (p) pickLot(SP.sel === +p.dataset.i ? null : +p.dataset.i); });
+    gL.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const p = e.target.closest('.sp-lot'); if (!p) return; e.preventDefault(); pickLot(+p.dataset.i); });
+    $('#spAddAll').addEventListener('click', () => {
+      const missing = PLAN.lots.filter(p => !recFor(p));
+      if (!missing.length) { toast('Every site plan lot is already in your inventory.'); return; }
+      const occ = missing.filter(p => !p.s).length;
+      if (!confirm(`Add ${missing.length} lot${missing.length === 1 ? '' : 's'} from the site plan to your inventory?\n\n• Sizes and types come from the plan; prices are left blank for you to fill in.\n• ${occ} lot${occ === 1 ? ' that has' : 's that have'} an existing owner/occupant on the plan will be added as Sold.\n• Lots already in your inventory are not changed.`)) return;
+      missing.forEach(p => db.lots.push({ id: uid(), ...newLotFromPlan(p) }));
+      save(); render(); toast(`${missing.length} lots added from the site plan.`);
+    });
+    $('#spSide').addEventListener('click', e => {
+      const b = e.target.closest('[data-sp]'); if (!b || SP.sel == null) return;
+      const p = PLAN.lots[SP.sel], r = recFor(p);
+      if (b.dataset.sp === 'add') openForm('lots', null, newLotFromPlan(p));
+      if (b.dataset.sp === 'edit' && r) openForm('lots', r.id);
+      if (b.dataset.sp === 'reserve' && r) openForm('reservations', null, { lotId: r.id });
+      if (b.dataset.sp === 'clear') pickLot(null);
+    });
+    SP.built = true;
+  };
+
+  const findLot = () => {
+    const q = SP.q.trim().toLowerCase(); if (!q) return;
+    const b = q.match(/b(?:lock|lk)?\s*\.?\s*(\d+)/), l = q.match(/l(?:ot)?\s*\.?\s*(\d+)/), n = q.match(/\d+/g);
+    const blk = b ? +b[1] : n && n.length >= 2 ? +n[0] : null, lot = l ? +l[1] : n && n.length >= 2 ? +n[1] : null;
+    if (blk == null || lot == null) return;
+    const i = PLAN.lots.findIndex(p => p.b === blk && p.l === lot);
+    if (i >= 0) pickLot(i, true);
+  };
+
+  const paintPlan = () => {
+    const counts = { available: 0, reserved: 0, sold: 0, none: 0, occupied: 0 };
+    PLAN.lots.forEach((p, i) => {
+      const st = planState(p), { path, t } = SP.shapes[i]; counts[st]++;
+      path.setAttribute('class', `sp-lot st-${st}${SP.f && SP.f !== st ? ' dim' : ''}${SP.sel === i ? ' sel' : ''}`);
+      path.setAttribute('aria-label', `${planName(p)}, ${p.a} square metres, ${SP_LABEL[st]}`);
+      const r = recFor(p); path.dataset.tip = `${planName(p)}|${p.a} sqm · ${planUse(p)} · ${SP_LABEL[st]}${r && r.price ? ' · ' + peso(lotTotal(r)) : ''}`;
+      t.setAttribute('class', `sp-num${st === 'available' || st === 'reserved' || st === 'sold' ? ' on-color' : ''}`);
+    });
+    $('#spLegend').innerHTML = [['available', 'var(--s-available)'], ['reserved', 'var(--s-reserved)'], ['sold', 'var(--s-sold)'], ['none', '#e9e3d6'], ['occupied', 'repeating-linear-gradient(135deg,#e6e0d3 0 3px,#bdb5a3 3px 4.5px)']]
+      .map(([k, c]) => `<li><span class="sw" style="background:${c}${k === 'none' ? ';box-shadow:inset 0 0 0 1px #c9c1b0' : ''}"></span>${SP_LABEL[k]} <b class="num">${counts[k]}</b></li>`).join('');
+  };
+
+  const pickLot = (i, reveal) => {
+    SP.sel = i; paintPlan();
+    const side = $('#spSide');
+    SP.ring.setAttribute('d', i == null ? '' : PLAN.lots[i].d);
+    if (i == null) {
+      side.innerHTML = `<h2 class="sp-h">Select a lot</h2><p class="muted">Click any lot on the plan to see its details, add it to your inventory, or start a reservation.</p>
+        <div class="sp-help"><b>How it works</b><p>Lots are matched to your inventory by block and lot number. Lots that aren’t in your inventory yet are shown in beige; use <b>Add plan lots to inventory</b> to add them all at once.</p><p>The public site plan at <a href="plan.html" target="_blank" rel="noopener">/plan</a> isn’t updated from here; ask your web developer to update it when lots sell.</p></div>`;
+      return;
+    }
+    const p = PLAN.lots[i], r = recFor(p), st = planState(p);
+    const res = r ? db.reservations.filter(x => x.lotId === r.id).sort((a, b) => (b.date || '').localeCompare(a.date || '')) : [];
+    const act = res.find(x => x.status === 'active');
+    const paid = r ? db.payments.filter(x => x.lotId === r.id).reduce((s, x) => s + (Number(x.amount) || 0), 0) : 0;
+    const sizeWarn = r && Number(r.sqm) && Number(r.sqm) !== p.a ? `<p class="sp-warn">! Inventory says ${esc(r.sqm)} sqm but the site plan says ${p.a} sqm. Check which is correct.</p>` : '';
+    const badge = r ? lotBadge(r.status) : `<span class="badge neutral">${esc(SP_LABEL[st])}</span>`;
+    side.innerHTML = `<h2 class="sp-h">${esc(planName(p))}</h2><div class="sp-badges">${badge}<span class="badge neutral">${planUse(p)}${p.c ? ' · ' + esc(p.c) : ''}</span></div>
+      <dl class="sp-dl">
+        <dt>Area on plan</dt><dd>${p.a.toLocaleString()} sqm</dd>
+        ${r ? `<dt>Price / sqm</dt><dd>${r.price ? peso(r.price) : 'Not set'}</dd><dt>Total price</dt><dd>${r.price ? peso(lotTotal(r)) : '—'}</dd><dt>Category</dt><dd>${esc(r.category || '—')}</dd>` : ''}
+        ${act ? `<dt>Reserved by</dt><dd>${esc(act.buyer)}</dd><dt>Expires</dt><dd>${fmtDate(expiry(act))}</dd>` : ''}
+        ${r ? `<dt>Payments</dt><dd>${paid ? peso(paid) : '—'}</dd>` : ''}
+        ${!r && !p.s ? `<dt>On the plan</dt><dd>Existing owner / occupant</dd>` : ''}
+      </dl>
+      ${sizeWarn}${r && r.notes ? `<p class="muted sp-notes">${esc(r.notes)}</p>` : ''}
+      <div class="sp-acts">
+        ${r ? `<button class="btn btn-green" type="button" data-sp="edit">Edit lot</button>${r.status === 'available' ? '<button class="btn btn-ghost" type="button" data-sp="reserve">New reservation</button>' : ''}`
+            : `<button class="btn btn-green" type="button" data-sp="add">Add to inventory</button>`}
+        <button class="btn btn-ghost" type="button" data-sp="clear">Close</button>
+      </div>`;
+    if (reveal) {
+      if (SP.zi < 2) { SP.zi = 2; SP.layout(); }
+      const scroll = $('#spScroll'), a = SP.shapes[i].path.getBoundingClientRect(), b = scroll.getBoundingClientRect();
+      scroll.scrollBy({ left: a.left + a.width / 2 - (b.left + b.width / 2), top: a.top + a.height / 2 - (b.top + b.height / 2) });
+    }
+  };
+
+  const renderSitePlan = () => {
+    if (!SP.built) { buildSitePlan(); if (typeof PLAN === 'undefined') return; SP.layout(false); }
+    else SP.layout();
+    if (SP.sel != null) pickLot(SP.sel); else pickLot(null);
+  };
+
   // ================= Navigation =================
-  const TABS = ['overview', 'lots', 'reservations', 'inquiries', 'payments'];
+  const TABS = ['overview', 'lots', 'siteplan', 'reservations', 'inquiries', 'payments'];
   const current = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : 'overview'; };
   const render = () => {
     const tab = current();
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + tab));
     document.querySelectorAll('.side a').forEach(a => {
       a.classList.toggle('on', a.dataset.tab === tab);
-      if (a.dataset.tab !== 'overview') {
+      if (a.dataset.tab !== 'overview' && a.dataset.tab !== 'siteplan') {
         const n = a.dataset.tab === 'inquiries' ? db.inquiries.filter(x => x.status === 'new').length : a.dataset.tab === 'reservations' ? db.reservations.filter(r => r.status === 'active').length : db[a.dataset.tab].length;
         a.innerHTML = `${a.textContent.replace(/\d+$/, '').trim()}${n ? `<span class="count">${n}</span>` : ''}`;
       }
@@ -424,7 +581,7 @@
     });
     $('#sampleBanner').hidden = !db.sample || isDemo;
     $('#demoBanner').hidden = !isDemo;
-    if (tab === 'overview') renderOverview(); else renderTable(tab);
+    if (tab === 'overview') renderOverview(); else if (tab === 'siteplan') renderSitePlan(); else renderTable(tab);
   };
   addEventListener('hashchange', () => { if (!db) return; render(); scrollTo(0, 0); });
 
