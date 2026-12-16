@@ -1,7 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
-    { "source": "/prime-lots-reservation-guide.html", "destination": "/", "permanent": true },
-    { "source": "/prime-lots-reservation-guide", "destination": "/", "permanent": true }
-  ]
+    {
+      "source": "/prime-lots-reservation-guide.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/prime-lots-reservation-guide",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
+  "cleanUrls": true
 }
