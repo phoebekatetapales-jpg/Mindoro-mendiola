@@ -10,7 +10,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="dashboard.css">
 </head>
-<body>
+<body class="locked">
+
+<div class="lock" id="lock" hidden>
+  <form class="lock-card" id="lockForm" novalidate>
+    <div class="lock-logo">PRIME LOTS <span>/ sales dashboard</span></div>
+    <h1 id="lockTitle">Enter password</h1>
+    <p class="lock-text" id="lockText"></p>
+    <div class="fld"><label for="pw1">Password</label><input type="password" id="pw1" autocomplete="current-password"></div>
+    <div class="fld" id="pw2wrap" hidden><label for="pw2">Confirm password</label><input type="password" id="pw2" autocomplete="new-password"></div>
+    <p class="lock-err" id="lockErr" role="alert"></p>
+    <button class="btn btn-gold lock-btn" type="submit" id="lockBtn">Unlock</button>
+    <div class="lock-links"><button class="link" type="button" id="lockReset">Forgot password?</button><a href="index.html">← Back to website</a></div>
+  </form>
+</div>
 
 <header class="dh">
   <a class="logo" href="dashboard.html">PRIME LOTS <span>/ sales dashboard</span></a>
@@ -18,6 +31,7 @@
     <a class="btn btn-ghost" href="index.html">View website</a>
     <button class="btn btn-ghost" type="button" id="btnExport">Export data</button>
     <label class="btn btn-ghost" for="importFile">Import data</label>
+    <button class="btn btn-ghost" type="button" id="btnLock">Lock</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
 </header>
@@ -30,7 +44,9 @@
     <a href="#inquiries" data-tab="inquiries">Inquiries</a>
     <a href="#payments" data-tab="payments">Payments</a>
     <div class="side-foot">
-      <p>Data is saved in this browser only. Use <b>Export data</b> to back up or move it to another device.</p>
+      <p>Data is encrypted and saved in this browser only. Use <b>Export data</b> to back up or move it to another device. Locks after 30 minutes of inactivity.</p>
+      <button class="link" type="button" id="btnPw">Change password</button>
+      <button class="link" type="button" id="btnLock2">Lock dashboard</button>
       <button class="link" type="button" id="btnSample">Load sample data</button>
       <button class="link danger" type="button" id="btnClear">Clear all data</button>
     </div>

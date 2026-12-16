@@ -1,11 +1,36 @@
 {
-  // ================= Storage =================
-  const KEY = 'primelots-dashboard-v1';
+  // ================= Encrypted storage =================
+  // Data is encrypted with AES-GCM using a key derived from the password (PBKDF2-SHA256).
+  // The password itself is never stored; a wrong password simply fails to decrypt.
+  const LEGACY = 'primelots-dashboard-v1';          // old unencrypted copy (migrated, then removed)
+  const ENC = 'primelots-dashboard-enc-v1';
+  const ITER = 310000;
   const EMPTY = () => ({ lots: [], reservations: [], inquiries: [], payments: [], sample: false });
-  let db;
-  try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
   const valid = d => d && ['lots', 'reservations', 'inquiries', 'payments'].every(k => Array.isArray(d[k]));
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Could not save — browser storage is full or blocked.'); } };
+  let db = null, cryptoKey = null, salt = null, saving = Promise.resolve();
+  const b64 = u8 => btoa(String.fromCharCode(...u8));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const deriveKey = async (pw, saltBytes) => {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: saltBytes, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  };
+  const encryptWith = async (key, saltBytes, text) => {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)));
+    return JSON.stringify({ v: 1, salt: b64(saltBytes), iv: b64(iv), data: b64(ct) });
+  };
+  const decryptStored = async (pw) => {
+    const blob = JSON.parse(localStorage.getItem(ENC));
+    const s = unb64(blob.salt), key = await deriveKey(pw, s);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, key, unb64(blob.data)); // throws on wrong password
+    return { data: JSON.parse(new TextDecoder().decode(pt)), key, salt: s };
+  };
+  const save = () => {
+    if (!cryptoKey || !db) return;
+    const snapshot = JSON.stringify(db), key = cryptoKey, s = salt;
+    saving = saving.then(() => encryptWith(key, s, snapshot)).then(out => localStorage.setItem(ENC, out))
+      .catch(() => toast('Could not save — browser storage is full or blocked.'));
+  };
 
   // ================= Helpers =================
   const $ = s => document.querySelector(s);
@@ -79,7 +104,6 @@
     return { lots, reservations, inquiries, payments, sample: true };
   };
 
-  if (!valid(db)) { db = sampleData(); save(); }
 
   // ================= Entity schemas =================
   const lotOptions = () => db.lots.slice().sort((a, b) => a.block.localeCompare(b.block, undefined, { numeric: true }) || a.lot.localeCompare(b.lot, undefined, { numeric: true }))
@@ -397,14 +421,14 @@
     $('#sampleBanner').hidden = !db.sample;
     if (tab === 'overview') renderOverview(); else renderTable(tab);
   };
-  addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+  addEventListener('hashchange', () => { if (!db) return; render(); scrollTo(0, 0); });
 
   // ================= Data tools =================
   $('#btnExport').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `primelots-dashboard-${today()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast('Backup file downloaded.');
+    toast('Backup downloaded. The file isn’t password-protected, so keep it somewhere safe.');
   });
   $('#importFile').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -420,5 +444,94 @@
   $('#btnClear').addEventListener('click', () => clearAll('Delete ALL lots, reservations, inquiries and payments from this browser? Export a backup first if you need it.'));
   $('#btnFresh').addEventListener('click', () => clearAll('Remove the sample data and start with an empty dashboard?'));
 
-  render();
+  // ================= Password lock =================
+  const lock = $('#lock'), lockForm = $('#lockForm'), pw1 = $('#pw1'), pw2 = $('#pw2'), lockErr = $('#lockErr'), lockBtn = $('#lockBtn');
+  const MIN = 8;
+  const hasData = () => !!localStorage.getItem(ENC);
+  const showLock = () => {
+    const setup = !hasData();
+    document.body.classList.add('locked'); lock.hidden = false;
+    $('#lockTitle').textContent = setup ? 'Create a dashboard password' : 'Enter password';
+    $('#lockText').textContent = setup
+      ? `Choose a password of at least ${MIN} characters. It encrypts the dashboard data saved in this browser. There’s no way to recover it, so keep it somewhere safe.`
+      : 'The dashboard is locked. Enter the password to open it.';
+    $('#pw2wrap').hidden = !setup;
+    pw1.autocomplete = setup ? 'new-password' : 'current-password';
+    lockBtn.textContent = setup ? 'Create password & open' : 'Unlock';
+    $('#lockReset').hidden = setup;
+    lockErr.textContent = ''; pw1.value = ''; pw2.value = '';
+    setTimeout(() => pw1.focus(), 50);
+  };
+  const openApp = () => { document.body.classList.remove('locked'); lock.hidden = true; render(); };
+
+  lockForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!window.crypto || !crypto.subtle) { lockErr.textContent = 'This browser can’t encrypt data here. Open the dashboard over https (the live site).'; return; }
+    const p = pw1.value;
+    lockBtn.disabled = true; lockErr.textContent = '';
+    try {
+      if (!hasData()) {
+        if (p.length < MIN) throw new Error(`Use at least ${MIN} characters.`);
+        if (p !== pw2.value) throw new Error('The two passwords don’t match.');
+        let legacy = null; try { legacy = JSON.parse(localStorage.getItem(LEGACY)); } catch (err) {}
+        salt = crypto.getRandomValues(new Uint8Array(16));
+        cryptoKey = await deriveKey(p, salt);
+        db = valid(legacy) ? { ...EMPTY(), ...legacy } : sampleData();
+        save(); await saving;
+        localStorage.removeItem(LEGACY);
+        openApp(); toast('Password set. The dashboard is now protected.');
+      } else {
+        let res;
+        try { res = await decryptStored(p); } catch (err) { throw new Error('Wrong password. Try again.'); }
+        cryptoKey = res.key; salt = res.salt;
+        db = valid(res.data) ? { ...EMPTY(), ...res.data } : EMPTY();
+        openApp();
+      }
+    } catch (err) { lockErr.textContent = err.message; pw1.select(); }
+    finally { lockBtn.disabled = false; }
+  });
+
+  $('#lockReset').addEventListener('click', () => {
+    if (!confirm('Without the password the saved data can’t be opened. Erase ALL dashboard data in this browser and set a new password?\n\nIf you have an exported backup file, you can import it afterwards.')) return;
+    localStorage.removeItem(ENC); localStorage.removeItem(LEGACY); showLock();
+  });
+
+  const lockNow = async () => { await saving; db = null; cryptoKey = null; salt = null; location.reload(); };
+  $('#btnLock').addEventListener('click', lockNow);
+  $('#btnLock2').addEventListener('click', lockNow);
+
+  // auto-lock after 30 minutes without activity
+  let last = Date.now();
+  ['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { last = Date.now(); }, { passive: true, capture: true }));
+  setInterval(() => { if (db && Date.now() - last > 30 * 60 * 1000) lockNow(); }, 30 * 1000);
+
+  // change password
+  $('#btnPw').addEventListener('click', () => {
+    $('#dlgTitle').textContent = 'Change password';
+    $('#dlgSave').textContent = 'Change password';
+    dlgBody.innerHTML = [['cur', 'Current password', 'current-password'], ['nw', 'New password', 'new-password'], ['nw2', 'Confirm new password', 'new-password']]
+      .map(([k, l, ac]) => `<div class="fld full"><label for="f-${k}">${l}</label><input id="f-${k}" name="${k}" type="password" autocomplete="${ac}"><span class="err" data-for="${k}"></span></div>`).join('')
+      + `<p class="hint fld full">At least ${MIN} characters. Your data is re-encrypted with the new password.</p>`;
+    dlgSubmit = () => {
+      const g = k => dlgForm.elements.namedItem(k).value, err = (k, m) => { dlgBody.querySelector(`[data-for="${k}"]`).textContent = m; };
+      dlgBody.querySelectorAll('.err').forEach(x => x.textContent = '');
+      if (g('nw').length < MIN) { err('nw', `Use at least ${MIN} characters.`); return false; }
+      if (g('nw') !== g('nw2')) { err('nw2', 'The two passwords don’t match.'); return false; }
+      $('#dlgSave').disabled = true;
+      (async () => {
+        try {
+          await saving;
+          try { await decryptStored(g('cur')); } catch (e) { err('cur', 'Current password is wrong.'); return; }
+          salt = crypto.getRandomValues(new Uint8Array(16));
+          cryptoKey = await deriveKey(g('nw'), salt);
+          save(); await saving;
+          dlg.close(); toast('Password changed.');
+        } finally { $('#dlgSave').disabled = false; }
+      })();
+      return false; // dialog closes itself once the async check passes
+    };
+    dlg.showModal(); $('#f-cur').focus();
+  });
+
+  showLock();
 }
