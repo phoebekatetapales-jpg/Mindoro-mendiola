@@ -264,3 +264,8 @@ body.locked .dh,body.locked .layout{display:none}
 .sp-help b{color:var(--ink)}
 @media (max-width:1100px){.sp-grid{grid-template-columns:minmax(0,1fr)}.sp-side{position:static}}
 @media (max-width:600px){.sp-scroll{height:auto;aspect-ratio:584/866;max-height:75vh}}
+.sp-lot.st-hold{fill:#efd9a6;stroke:#c9a24f;stroke-width:.5}
+.sp-list{margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)}
+.sp-list>b{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.sp-list .sp-dl{margin:8px 0 0}
+.sp-list .sp-warn{margin:8px 0 0}

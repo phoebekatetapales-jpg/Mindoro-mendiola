@@ -148,3 +148,22 @@
   body.has-sel .p-note{padding-bottom:120px}
   .pick h2{font-size:30px}
 }
+
+/* prices */
+.price{margin:0 0 20px;padding:16px;border-radius:12px;background:var(--sage)}
+.price .pl{display:block;font:600 12px/1 var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.price b{display:block;margin:8px 0 2px;font:600 34px/1.05 var(--serif);color:var(--forest)}
+.price .rate{display:block;font-size:13px;color:var(--muted)}
+.price.ask b{font-size:28px}
+.terms{width:100%;margin-top:14px;border-collapse:collapse;font-size:15px}
+.terms caption{text-align:left;font:600 12px/1 var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding-bottom:8px}
+.terms th{text-align:left;font-weight:500;color:var(--text);padding:7px 0;border-top:1px solid rgba(31,70,50,.12)}
+.terms td{text-align:right;font-weight:600;color:var(--ink);padding:7px 0;border-top:1px solid rgba(31,70,50,.12);font-variant-numeric:tabular-nums}
+.list-tools{display:flex;gap:8px;align-items:center;margin:12px 0 8px}
+.list-tools .search{flex:1;min-width:0}
+.list-tools .search input{margin:0}
+.sort select{height:42px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 8px;font:500 14px var(--sans);color:var(--ink)}
+.list button span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.list button b{font-weight:600;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.list button b.ask{font-weight:500;font-size:13px;color:var(--muted)}
+.list button[aria-pressed="true"] b.ask{color:rgba(244,236,217,.75)}

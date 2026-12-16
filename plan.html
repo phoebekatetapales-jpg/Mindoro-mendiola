@@ -40,7 +40,7 @@
     <a class="p-back" href="index.html#steps">← How to reserve</a>
     <span class="kick">Step 1 · Choose your preferred lot</span>
     <h1>Pick your lot on the <span class="lead">site plan.</span></h1>
-    <p>Tap any available lot to see its block, lot number and size. When you’ve found the one you like, send it to us with the inquiry form and our sales team will confirm availability and pricing.</p>
+    <p>Tap any available lot to see its block, lot number, size and price. When you’ve found the one you like, send it to us with the inquiry form and our sales team will confirm availability and your payment terms.</p>
     <ul class="p-stats" id="stats" aria-label="Lot summary"></ul>
   </div>
 </section>
@@ -59,6 +59,14 @@
           <option value="0-100">Up to 100 sq.m.</option>
           <option value="101-150">101–150 sq.m.</option>
           <option value="151-99999">Over 150 sq.m.</option>
+        </select>
+      </label>
+      <label class="sel-size">Budget
+        <select id="budget">
+          <option value="all">Any price</option>
+          <option value="0-150000">Up to ₱150k</option>
+          <option value="150001-300000">₱150k–₱300k</option>
+          <option value="300001-999999999">Over ₱300k</option>
         </select>
       </label>
       <div class="zoom" role="group" aria-label="Zoom">
@@ -87,14 +95,24 @@
         <h2>Available lots</h2>
         <span id="count"></span>
       </div>
-      <label class="search"><span class="sr">Find a lot</span><input id="q" type="search" placeholder="Find a lot, e.g. B3 L5" autocomplete="off"></label>
+      <div class="list-tools">
+        <label class="search"><span class="sr">Find a lot</span><input id="q" type="search" placeholder="Find a lot, e.g. B3 L5" autocomplete="off"></label>
+        <label class="sort"><span class="sr">Sort lots</span>
+          <select id="sort">
+            <option value="block">By block</option>
+            <option value="low">Lowest price</option>
+            <option value="high">Highest price</option>
+            <option value="size">Largest first</option>
+          </select>
+        </label>
+      </div>
       <div class="list" id="list"></div>
     </div>
   </aside>
 </main>
 
 <section class="wrap p-note">
-  <p><b>About this plan.</b> Lot shapes, classes and areas come from the Mendiola subdivision scheme plan. Block and lot numbers are for reference on this website; the official lot description is confirmed in your reservation documents. Availability changes daily, so our sales team will confirm your chosen lot before you pay anything.</p>
+  <p><b>About this plan.</b> Lot shapes, classes and areas come from the Mendiola subdivision scheme plan. Block and lot numbers and prices follow the developer’s lot schedule. The spot cash price is the lot area times the rate for its class. The installment price is the total contract price for 12, 24 or 30 months, which adds 1.7% for each month of the term. Prices and availability can change, so our sales team will confirm your lot and its final price before you pay anything. The official lot description is in your reservation documents.</p>
 </section>
 
 <div class="selbar" id="selbar" hidden>

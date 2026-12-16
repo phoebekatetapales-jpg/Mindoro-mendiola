@@ -17,12 +17,18 @@
   const name = l => `Block ${l.b} · Lot ${l.l}`;
   const useName = l => l.u === 'C' ? 'Commercial' : 'Residential';
   const sqm = a => a.toLocaleString('en-PH') + ' sq.m.';
+  const peso = n => '₱' + Math.round(n).toLocaleString('en-PH');
+  // a price is shown only for available lots whose price-list entry matches the plan (q marks entries still being confirmed)
+  const hasPrice = l => !!(l.s && l.p && !l.q);
+  const priceTxt = l => hasPrice(l) ? peso(l.p[0]) : 'Price on request';
+  const TERMS = [12, 24, 30];
   const avail = LOTS.filter(l => l.s);
+  const minPrice = Math.min(...avail.filter(hasPrice).map(l => l.p[0]));
   $('#stats').innerHTML = [
     [avail.length, 'lots available'],
     [avail.filter(l => l.u === 'R').length, 'residential'],
     [avail.filter(l => l.u === 'C').length, 'commercial'],
-    [new Set(LOTS.map(l => l.b)).size, 'blocks']
+    [peso(minPrice), 'starting cash price']
   ].map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('');
 
   // ---- draw the plan ----
@@ -100,8 +106,9 @@
   addEventListener('pointerup', () => { drag = null; scroll.classList.remove('dragging'); setTimeout(() => { dragged = false; }, 0); });
 
   // ---- filters ----
-  let useF = 'all', sizeF = 'all', query = '';
-  const fits = l => (useF === 'all' || l.u === useF) && (sizeF === 'all' || (() => { const [a, b] = sizeF.split('-').map(Number); return l.a >= a && l.a <= b; })());
+  let useF = 'all', sizeF = 'all', budF = 'all', sortF = 'block', query = '';
+  const inRange = (v, r) => { const [a, b] = r.split('-').map(Number); return v >= a && v <= b; };
+  const fits = l => (useF === 'all' || l.u === useF) && (sizeF === 'all' || inRange(l.a, sizeF)) && (budF === 'all' || (hasPrice(l) && inRange(l.p[0], budF)));
   const applyFilters = () => {
     LOTS.forEach(l => {
       const on = fits(l), { p } = shapes[l.i];
@@ -116,6 +123,8 @@
     applyFilters();
   }));
   $('#size').addEventListener('change', e => { sizeF = e.target.value; applyFilters(); });
+  $('#budget').addEventListener('change', e => { budF = e.target.value; applyFilters(); });
+  $('#sort').addEventListener('change', e => { sortF = e.target.value; renderList(); });
   $('#q').addEventListener('input', e => { query = e.target.value; renderList(); });
 
   // ---- list ----
@@ -131,9 +140,16 @@
     const rows = avail.filter(l => fits(l) && matchQuery(l));
     $('#count').textContent = rows.length + (rows.length === 1 ? ' lot' : ' lots');
     if (!rows.length) { $('#list').innerHTML = '<p class="none">No available lots match. Try another size or type.</p>'; return; }
-    const by = {}; rows.forEach(l => (by[l.b] = by[l.b] || []).push(l));
-    $('#list').innerHTML = Object.keys(by).sort((a, b) => a - b).map(b => `<h3>Block ${b}</h3><ul>${by[b].map(l =>
-      `<li><button type="button" data-i="${l.i}" aria-pressed="${sel === l}">Lot ${l.l}<small>${sqm(l.a)} · ${useName(l)}</small></button></li>`).join('')}</ul>`).join('');
+    const item = (l, label) => `<li><button type="button" data-i="${l.i}" aria-pressed="${sel === l}"><span>${label}<small>${sqm(l.a)} · ${useName(l)}</small></span><b class="${hasPrice(l) ? '' : 'ask'}">${priceTxt(l)}</b></button></li>`;
+    if (sortF === 'block') {
+      const by = {}; rows.forEach(l => (by[l.b] = by[l.b] || []).push(l));
+      $('#list').innerHTML = Object.keys(by).sort((a, b) => a - b).map(b => `<h3>Block ${b}</h3><ul>${by[b].map(l => item(l, 'Lot ' + l.l)).join('')}</ul>`).join('');
+      return;
+    }
+    const price = l => hasPrice(l) ? l.p[0] : (sortF === 'low' ? Infinity : -Infinity);
+    const sorted = rows.slice().sort(sortF === 'size' ? (a, b) => b.a - a.a || a.b - b.b || a.l - b.l
+      : (a, b) => (sortF === 'low' ? price(a) - price(b) : price(b) - price(a)) || a.b - b.b || a.l - b.l);
+    $('#list').innerHTML = `<ul>${sorted.map(l => item(l, `Block ${l.b} · Lot ${l.l}`)).join('')}</ul>`;
   };
   $('#list').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) select(LOTS[+b.dataset.i], { reveal: true }); });
   $('#list').addEventListener('pointerover', e => { const b = e.target.closest('button[data-i]'); document.querySelectorAll('.lot.hov').forEach(x => x.classList.remove('hov')); if (b) shapes[+b.dataset.i].p.classList.add('hov'); });
@@ -141,7 +157,11 @@
 
   // ---- selection ----
   let sel = null;
-  const reserveHref = l => 'index.html?lot=' + encodeURIComponent(`Block ${l.b}, Lot ${l.l} — ${useName(l)}${l.c ? ' (' + l.c + ')' : ''}, ${l.a} sq.m. (from site plan)`) + '#reserve';
+  const reserveHref = l => 'index.html?lot=' + encodeURIComponent(`Block ${l.b}, Lot ${l.l} — ${useName(l)}${l.c ? ' (' + l.c + ')' : ''}, ${l.a} sq.m.${hasPrice(l) ? ', spot cash ' + peso(l.p[0]) : ''} (from site plan)`) + '#reserve';
+  const priceBox = l => hasPrice(l)
+    ? `<div class="price"><span class="pl">Spot cash price</span><b>${peso(l.p[0])}</b><span class="rate">${peso(l.p[0] / l.a)} per sq.m.</span>
+        <table class="terms"><caption>Installment · total contract price</caption>${TERMS.map((m, k) => `<tr><th scope="row">${m} months</th><td>${peso(l.p[k + 1])}</td></tr>`).join('')}</table></div>`
+    : `<div class="price ask"><span class="pl">Price</span><b>On request</b><span class="rate">Our sales team will confirm the price of this lot.</span></div>`;
   const renderPick = () => {
     const box = $('#pick');
     if (!sel) {
@@ -159,9 +179,11 @@
         <dt>Lot number</dt><dd>${l.l}</dd>
         ${l.c ? `<dt>Class on plan</dt><dd>${esc(l.c)}</dd>` : ''}
       </dl>
+      ${l.s ? priceBox(l) : ''}
       ${l.s
         ? `<a class="btn btn-lemon" href="${reserveHref(l)}">Reserve this lot</a>
-           <p class="small">Opens the inquiry form with this lot filled in. Our sales team confirms availability and the price before you pay.</p>`
+           <p class="small">Opens the inquiry form with this lot filled in. Our sales team confirms availability and the final price before you pay.</p>`
+        : l.e ? `<p class="empty">This lot is on hold while a structure on its boundary is sorted out. Please choose another lot, or ask our sales team about it.</p>`
         : `<p class="empty">This lot already has an owner or occupant. Please choose one of the available lots, or ask our sales team about similar lots nearby.</p>`}
       <p class="small"><button type="button" class="linkbtn" id="clearSel">Clear selection</button></p>`;
     $('#clearSel').addEventListener('click', () => select(null));
@@ -175,7 +197,7 @@
     document.querySelectorAll('#list button[data-i]').forEach(b => b.setAttribute('aria-pressed', !!l && +b.dataset.i === l.i));
     history.replaceState(null, '', l ? '#' + l.id : location.pathname);
     const bar = $('#selbar');
-    if (l && l.s) { bar.hidden = false; $('#sbName').textContent = name(l); $('#sbMeta').textContent = `${sqm(l.a)} · ${useName(l)}`; $('#sbGo').href = reserveHref(l); }
+    if (l && l.s) { bar.hidden = false; $('#sbName').textContent = name(l); $('#sbMeta').textContent = `${sqm(l.a)} · ${priceTxt(l)}`; $('#sbGo').href = reserveHref(l); }
     else bar.hidden = true;
     document.body.classList.toggle('has-sel', !bar.hidden);
     if (l && reveal) {
@@ -203,7 +225,7 @@
     if (e.pointerType !== 'mouse' || drag && dragged) return;
     const p = e.target.closest('.lot'); if (!p || p.classList.contains('dim')) { hideTip(); return; }
     const l = LOTS[+p.dataset.i];
-    tip.innerHTML = `<b>${esc(name(l))}</b>${sqm(l.a)} · ${useName(l)}<br>${l.s ? 'Available — click to select' : 'Not available'}`;
+    tip.innerHTML = `<b>${esc(name(l))}</b>${sqm(l.a)} · ${useName(l)}<br>${l.s ? `${hasPrice(l) ? 'Spot cash ' + peso(l.p[0]) : 'Price on request'}<br>Available — click to select` : l.e ? 'On hold' : 'Not available'}`;
     tip.hidden = false;
     const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 12 : e.clientY + 16;
     tip.style.left = x + 'px'; tip.style.top = y + 'px';

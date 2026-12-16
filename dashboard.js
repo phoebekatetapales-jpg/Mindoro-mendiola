@@ -69,12 +69,16 @@
     return `<span class="badge good">✓ ${d} days left</span>`;
   };
 
+  // price per sqm by class, as used in the developer's lot schedule (price list)
+  const LIST_RATE = { C1: 2000, C2: 1500, R1: 1500, R2: 1000 };
+
   // ================= Sample data =================
   const sampleData = () => {
     const t = today(), d = n => addDays(t, n);
     const lots = [];
     const planSqm = (b, n, fallback) => { const p = typeof PLAN !== 'undefined' && PLAN.lots.find(x => x.b === b && x.l === n); return p ? p.a : fallback; };
-    const mk = (block, n, type, category, sqm, price, status) => lots.push({ id: uid(), block: String(block), lot: String(n), type, category, sqm: planSqm(block, n, sqm), price, status, notes: '' });
+    const planRate = (b, n, fallback) => { const p = typeof PLAN !== 'undefined' && PLAN.lots.find(x => x.b === b && x.l === n); return p && LIST_RATE[p.c] || fallback; };
+    const mk = (block, n, type, category, sqm, price, status) => lots.push({ id: uid(), block: String(block), lot: String(n), type, category, sqm: planSqm(block, n, sqm), price: planRate(block, n, price), status, notes: '' });
     const st1 = ['sold', 'sold', 'reserved', 'available', 'available', 'sold', 'available', 'reserved'];
     const st2 = ['sold', 'available', 'reserved', 'available', 'sold', 'available', 'available', 'available'];
     const st3 = ['reserved', 'sold', 'available', 'available', 'available', 'available'];
@@ -93,8 +97,8 @@
     ];
     const pays = [
       [-150, 'Carlo Mendoza', L(1, 1), 'Reservation fee', 5000, 'GCash'], [-140, 'Carlo Mendoza', L(1, 1), 'Down payment', 70000, 'Bank transfer'],
-      [-120, 'Liza Garcia', L(1, 2), 'Spot cash', 332500, 'Bank transfer'], [-100, 'Paolo Cruz', L(2, 1), 'Down payment', 114000, 'Bank transfer'],
-      [-75, 'Gina Torres', L(3, 2), 'Spot cash', 1425000, 'Bank transfer'], [-60, 'Carlo Mendoza', L(1, 1), 'Amortization', 12500, 'Over the counter'],
+      [-120, 'Liza Garcia', L(1, 2), 'Spot cash', 189000, 'Bank transfer'], [-100, 'Paolo Cruz', L(2, 1), 'Down payment', 114000, 'Bank transfer'],
+      [-75, 'Gina Torres', L(3, 2), 'Spot cash', 279000, 'Bank transfer'], [-60, 'Carlo Mendoza', L(1, 1), 'Amortization', 12500, 'Over the counter'],
       [-45, 'Ramon Villanueva', L(2, 5), 'Down payment', 114000, 'Maya'], [-33, 'Ana Dela Cruz (OFW, Dubai)', L(2, 3), 'Reservation fee', 10000, 'Bank transfer'],
       [-30, 'Carlo Mendoza', L(1, 1), 'Amortization', 12500, 'GCash'], [-26, 'Maria Santos', L(1, 3), 'Reservation fee', 5000, 'GCash'],
       [-20, 'Ben Aquino', L(1, 6), 'Down payment', 70000, 'Bank transfer'], [-12, 'Jose Ramirez', L(1, 8), 'Reservation fee', 5000, 'Over the counter'],
@@ -419,12 +423,18 @@
   const svgEl = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const planLots = () => (typeof PLAN === 'undefined' ? [] : PLAN.lots);
   const recFor = p => db.lots.find(l => String(l.block).trim() === String(p.b) && String(l.lot).trim() === String(p.l));
-  const planState = p => { const r = recFor(p); return r ? (STATUS[r.status] ? r.status : 'available') : (p.s ? 'none' : 'occupied'); };
-  const SP_LABEL = { available: 'Available', reserved: 'Reserved', sold: 'Sold', none: 'Not in inventory', occupied: 'Occupied (on plan)' };
+  const planState = p => { const r = recFor(p); return r ? (STATUS[r.status] ? r.status : 'available') : p.e ? 'hold' : (p.s ? 'none' : 'occupied'); };
+  const SP_LABEL = { available: 'Available', reserved: 'Reserved', sold: 'Sold', none: 'Not in inventory', hold: 'On hold (price list)', occupied: 'Occupied (on plan)' };
+  // price list figures carried in plan-data.js: p = [spot cash, 12, 24, 30-month TCP]; q = entry doesn't match the plan yet
+  const listOk = p => !!(p.p && !p.q);
+  const listRate = p => listOk(p) ? Math.round(p.p[0] / p.a) : '';
   const planName = p => `Block ${p.b} · Lot ${p.l}`;
   const planUse = p => p.u === 'C' ? 'Commercial' : 'Residential';
   const newLotFromPlan = p => ({ block: String(p.b), lot: String(p.l), type: planUse(p), category: p.u === 'C' ? 'Main road frontage' : 'Inner lot', sqm: p.a,
-    status: p.s ? 'available' : 'sold', notes: p.s ? '' : 'Has an existing owner/occupant on the site plan' });
+    price: listRate(p),
+    status: p.s || p.e ? 'available' : 'sold',
+    notes: [p.e ? 'On hold: the price list says a structure is encroaching on this lot’s edge.' : p.s ? '' : 'Has an existing owner/occupant on the site plan.',
+      p.q ? 'Price not set: the price list entry doesn’t match the site plan (' + p.n + ').' : ''].filter(Boolean).join(' ') });
 
   const buildSitePlan = () => {
     const el = $('#tab-siteplan');
@@ -433,7 +443,7 @@
       <div class="toolbar">
         <input type="search" placeholder="Find a lot, e.g. B3 L5" aria-label="Find a lot on the site plan" id="spQ">
         <select id="spF" aria-label="Highlight lots">
-          <option value="">All lots</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option><option value="none">Not in inventory</option><option value="occupied">Occupied (on plan)</option>
+          <option value="">All lots</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option><option value="none">Not in inventory</option><option value="hold">On hold (price list)</option><option value="occupied">Occupied (on plan)</option>
         </select>
         <span class="sp"></span>
         <div class="sp-zoom" role="group" aria-label="Zoom"><button type="button" id="spOut" aria-label="Zoom out">−</button><button type="button" id="spFit">Fit</button><button type="button" id="spIn" aria-label="Zoom in">+</button></div>
@@ -486,7 +496,8 @@
       const missing = PLAN.lots.filter(p => !recFor(p));
       if (!missing.length) { toast('Every site plan lot is already in your inventory.'); return; }
       const occ = missing.filter(p => !p.s).length;
-      if (!confirm(`Add ${missing.length} lot${missing.length === 1 ? '' : 's'} from the site plan to your inventory?\n\n• Sizes and types come from the plan; prices are left blank for you to fill in.\n• ${occ} lot${occ === 1 ? ' that has' : 's that have'} an existing owner/occupant on the plan will be added as Sold.\n• Lots already in your inventory are not changed.`)) return;
+      const unpriced = missing.filter(p => !listOk(p)).length;
+      if (!confirm(`Add ${missing.length} lot${missing.length === 1 ? '' : 's'} from the site plan to your inventory?\n\n• Sizes and types come from the plan. The price per sqm comes from the price list${unpriced ? ` (${unpriced} lot${unpriced === 1 ? '' : 's'} whose price list entry doesn’t match the plan ${unpriced === 1 ? 'is' : 'are'} left blank)` : ''}.\n• ${occ} lot${occ === 1 ? ' that has' : 's that have'} an existing owner/occupant on the plan will be added as Sold.\n• Lots already in your inventory are not changed.`)) return;
       missing.forEach(p => db.lots.push({ id: uid(), ...newLotFromPlan(p) }));
       save(); render(); toast(`${missing.length} lots added from the site plan.`);
     });
@@ -511,15 +522,15 @@
   };
 
   const paintPlan = () => {
-    const counts = { available: 0, reserved: 0, sold: 0, none: 0, occupied: 0 };
+    const counts = { available: 0, reserved: 0, sold: 0, none: 0, hold: 0, occupied: 0 };
     PLAN.lots.forEach((p, i) => {
       const st = planState(p), { path, t } = SP.shapes[i]; counts[st]++;
       path.setAttribute('class', `sp-lot st-${st}${SP.f && SP.f !== st ? ' dim' : ''}${SP.sel === i ? ' sel' : ''}`);
       path.setAttribute('aria-label', `${planName(p)}, ${p.a} square metres, ${SP_LABEL[st]}`);
-      const r = recFor(p); path.dataset.tip = `${planName(p)}|${p.a} sqm · ${planUse(p)} · ${SP_LABEL[st]}${r && r.price ? ' · ' + peso(lotTotal(r)) : ''}`;
+      const r = recFor(p); path.dataset.tip = `${planName(p)}|${p.a} sqm · ${planUse(p)} · ${SP_LABEL[st]}${r && r.price ? ' · ' + peso(lotTotal(r)) : listOk(p) ? ' · list ' + peso(p.p[0]) : ''}`;
       t.setAttribute('class', `sp-num${st === 'available' || st === 'reserved' || st === 'sold' ? ' on-color' : ''}`);
     });
-    $('#spLegend').innerHTML = [['available', 'var(--s-available)'], ['reserved', 'var(--s-reserved)'], ['sold', 'var(--s-sold)'], ['none', '#e9e3d6'], ['occupied', 'repeating-linear-gradient(135deg,#e6e0d3 0 3px,#bdb5a3 3px 4.5px)']]
+    $('#spLegend').innerHTML = [['available', 'var(--s-available)'], ['reserved', 'var(--s-reserved)'], ['sold', 'var(--s-sold)'], ['none', '#e9e3d6'], ['hold', '#efd9a6'], ['occupied', 'repeating-linear-gradient(135deg,#e6e0d3 0 3px,#bdb5a3 3px 4.5px)']]
       .map(([k, c]) => `<li><span class="sw" style="background:${c}${k === 'none' ? ';box-shadow:inset 0 0 0 1px #c9c1b0' : ''}"></span>${SP_LABEL[k]} <b class="num">${counts[k]}</b></li>`).join('');
   };
 
@@ -537,6 +548,11 @@
     const act = res.find(x => x.status === 'active');
     const paid = r ? db.payments.filter(x => x.lotId === r.id).reduce((s, x) => s + (Number(x.amount) || 0), 0) : 0;
     const sizeWarn = r && Number(r.sqm) && Number(r.sqm) !== p.a ? `<p class="sp-warn">! Inventory says ${esc(r.sqm)} sqm but the site plan says ${p.a} sqm. Check which is correct.</p>` : '';
+    const rate = listRate(p);
+    const priceWarn = r && rate && Number(r.price) && Math.round(Number(r.price)) !== rate ? `<p class="sp-warn">! Inventory price is ${peso(r.price)}/sqm but the price list rate is ${peso(rate)}/sqm.</p>` : '';
+    const list = !p.p ? '' : p.q
+      ? `<div class="sp-list"><b>Price list</b><p class="sp-warn">! Not used: ${esc(p.n)}. The price list shows ${peso(p.p[0])} spot cash; confirm the area and class, then set the price yourself.</p></div>`
+      : `<div class="sp-list"><b>Price list</b><dl class="sp-dl"><dt>Spot cash</dt><dd>${peso(p.p[0])}</dd><dt>Rate</dt><dd>${peso(rate)}/sqm</dd><dt>12 months TCP</dt><dd>${peso(p.p[1])}</dd><dt>24 months TCP</dt><dd>${peso(p.p[2])}</dd><dt>30 months TCP</dt><dd>${peso(p.p[3])}</dd></dl></div>`;
     const badge = r ? lotBadge(r.status) : `<span class="badge neutral">${esc(SP_LABEL[st])}</span>`;
     side.innerHTML = `<h2 class="sp-h">${esc(planName(p))}</h2><div class="sp-badges">${badge}<span class="badge neutral">${planUse(p)}${p.c ? ' · ' + esc(p.c) : ''}</span></div>
       <dl class="sp-dl">
@@ -544,9 +560,9 @@
         ${r ? `<dt>Price / sqm</dt><dd>${r.price ? peso(r.price) : 'Not set'}</dd><dt>Total price</dt><dd>${r.price ? peso(lotTotal(r)) : '—'}</dd><dt>Category</dt><dd>${esc(r.category || '—')}</dd>` : ''}
         ${act ? `<dt>Reserved by</dt><dd>${esc(act.buyer)}</dd><dt>Expires</dt><dd>${fmtDate(expiry(act))}</dd>` : ''}
         ${r ? `<dt>Payments</dt><dd>${paid ? peso(paid) : '—'}</dd>` : ''}
-        ${!r && !p.s ? `<dt>On the plan</dt><dd>Existing owner / occupant</dd>` : ''}
+        ${!r && p.e ? `<dt>Price list</dt><dd>Structure on the lot edge</dd>` : !r && !p.s ? `<dt>On the plan</dt><dd>Existing owner / occupant</dd>` : ''}
       </dl>
-      ${sizeWarn}${r && r.notes ? `<p class="muted sp-notes">${esc(r.notes)}</p>` : ''}
+      ${sizeWarn}${priceWarn}${list}${r && r.notes ? `<p class="muted sp-notes">${esc(r.notes)}</p>` : ''}
       <div class="sp-acts">
         ${r ? `<button class="btn btn-green" type="button" data-sp="edit">Edit lot</button>${r.status === 'available' ? '<button class="btn btn-ghost" type="button" data-sp="reserve">New reservation</button>' : ''}`
             : `<button class="btn btn-green" type="button" data-sp="add">Add to inventory</button>`}
