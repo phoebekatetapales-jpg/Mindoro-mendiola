@@ -10,7 +10,7 @@
   const ITER = 310000;
   const EMPTY = () => ({ lots: [], reservations: [], inquiries: [], payments: [], sample: false });
   const valid = d => d && ['lots', 'reservations', 'inquiries', 'payments'].every(k => Array.isArray(d[k]));
-  let db = null, cryptoKey = null, salt = null, user = null, isDemo = false, saving = Promise.resolve();
+  let db = null, cryptoKey = null, salt = null, user = null, isDemo = false, saving = Promise.resolve(), saveFailed = false;
   const users = () => { try { const u = JSON.parse(localStorage.getItem(USERS)); return Array.isArray(u) ? u : []; } catch (e) { return []; } };
   const b64 = u8 => btoa(String.fromCharCode(...u8));
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -32,8 +32,8 @@
   const save = () => {
     if (isDemo || !cryptoKey || !db || !user) return;   // the demo account never saves
     const snapshot = JSON.stringify(db), key = cryptoKey, s = salt, k = acctKey(user);
-    saving = saving.then(() => encryptWith(key, s, snapshot)).then(out => localStorage.setItem(k, out))
-      .catch(() => toast('Could not save — browser storage is full or blocked.'));
+    saving = saving.then(() => encryptWith(key, s, snapshot)).then(out => { localStorage.setItem(k, out); saveFailed = false; })
+      .catch(() => { saveFailed = true; toast('Could not save — browser storage is full or blocked.'); });
   };
 
   // ================= Helpers =================
@@ -188,7 +188,7 @@
   // ================= Dialog form =================
   const dlg = $('#dlg'), dlgBody = $('#dlgBody'), dlgForm = $('#dlgForm');
   let dlgSubmit = null;
-  const openForm = (type, id, preset) => {
+  const openForm = (type, id, preset, after) => {
     const S = SCHEMA[type], rec = id ? db[type].find(x => x.id === id) : { ...S.defaults(), ...preset };
     if (type === 'reservations' && !db.lots.length) { toast('Add a lot first, then reserve it.'); return; }
     $('#dlgTitle').textContent = (id ? 'Edit ' : 'New ') + S.one;
@@ -218,7 +218,7 @@
         const i = db[type].findIndex(x => x.id === id);
         if (type === 'reservations' && db[type][i].lotId !== out.lotId) syncLot(db[type][i], true);
         db[type][i] = out;
-      } else { out.id = uid(); db[type].unshift(out); }
+      } else { out.id = uid(); db[type].unshift(out); if (after) after(out); }
       if (type === 'reservations') syncLot(out);
       save(); render(); toast(id ? 'Changes saved.' : `${S.one[0].toUpperCase() + S.one.slice(1)} added.`);
       return true;
@@ -282,11 +282,12 @@
       match: (x, q, f) => (!f || x.status === f) && (!q || `${x.name} ${x.phone} ${x.email} ${x.lot} ${x.actions} ${x.notes}`.toLowerCase().includes(q)),
       head: ['Received', 'Name', 'Interested in', 'Requested', 'Status', ''],
       right: [],
-      cells: x => [fmtDate(x.date), `<span class="strong">${esc(x.name)}</span><div class="sm">${esc([x.phone, x.email].filter(Boolean).join(' · '))}</div>`,
+      cells: x => [fmtDate(x.date), `<span class="strong">${esc(x.name)}</span>${x.source === 'website' ? ' <span class="badge good web-b">Website</span>' : ''}<div class="sm">${esc([x.phone, x.email].filter(Boolean).join(' · '))}</div>`,
         esc(x.lot || '—') + (x.notes ? `<div class="sm">${esc(x.notes)}</div>` : ''), esc(x.actions || '—'),
         `<select class="inline" data-inq="${x.id}" aria-label="Status for ${esc(x.name)}">${[['new', 'New'], ['contacted', 'Contacted'], ['closed', 'Closed']].map(([v, l]) => `<option value="${v}"${x.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`],
       foot: rows => `${rows.length} inquir${rows.length === 1 ? 'y' : 'ies'} · ${rows.filter(x => x.status === 'new').length} new`,
-      extra: '<button class="btn btn-ghost" type="button" id="btnPaste">Paste from website</button>'
+      act: x => x.req && x.status !== 'closed' ? `<button class="btn btn-green btn-sm" type="button" data-resv="${x.id}">Reserve</button>` : '',
+      extra: '<button class="btn btn-ghost" type="button" id="btnWebSync" hidden>Check website</button><button class="btn btn-ghost" type="button" id="btnPaste">Paste from website</button>'
     },
     payments: {
       filter: [['', 'All types'], ...['Reservation fee', 'Down payment', 'Amortization', 'Spot cash', 'Other'].map(x => [x, x])],
@@ -316,12 +317,14 @@
       el.querySelector('[data-f]').addEventListener('change', e => { v.f = e.target.value; renderTable(type); });
       el.querySelector('[data-add]').addEventListener('click', () => openForm(type));
       const paste = el.querySelector('#btnPaste'); if (paste) paste.addEventListener('click', openPaste);
+      const ws = el.querySelector('#btnWebSync'); if (ws) ws.addEventListener('click', () => checkWeb(false));
     }
+    const ws = el.querySelector('#btnWebSync'); if (ws) ws.hidden = !webAvailable();
     const all = T.rows(), rows = all.filter(r => T.match(r, v.q, v.f)), body = el.querySelector('[data-body]');
     if (!all.length) { body.innerHTML = `<div class="empty"><b>No ${S.title.toLowerCase()} yet</b>Use “${S.addLabel}” to add the first one.</div>`; return; }
     if (!rows.length) { body.innerHTML = `<div class="empty"><b>Nothing matches</b>Try a different search or filter.</div>`; return; }
     body.innerHTML = `<table class="data"><thead><tr>${T.head.map((h, i) => `<th${T.right.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${
-      rows.map(r => `<tr>${T.cells(r).map((c, i) => `<td${T.right.includes(i) ? ' class="r"' : ''}>${c}</td>`).join('')}<td class="acts"><button class="btn btn-ghost btn-sm" type="button" data-edit="${r.id}">Edit</button><button class="btn btn-ghost btn-sm" type="button" data-del="${r.id}">Delete</button></td></tr>`).join('')
+      rows.map(r => `<tr>${T.cells(r).map((c, i) => `<td${T.right.includes(i) ? ' class="r"' : ''}>${c}</td>`).join('')}<td class="acts">${T.act ? T.act(r) : ''}<button class="btn btn-ghost btn-sm" type="button" data-edit="${r.id}">Edit</button><button class="btn btn-ghost btn-sm" type="button" data-del="${r.id}">Delete</button></td></tr>`).join('')
     }</tbody></table><div class="tbl-foot"><span>${T.foot(rows)}</span>${rows.length !== all.length ? `<span>Showing ${rows.length} of ${all.length}</span>` : ''}</div>`;
   };
 
@@ -340,6 +343,23 @@
       db[type] = db[type].filter(x => x.id !== rec.id); save(); render(); toast('Deleted.');
     }
   });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-resv]'); if (!b) return;
+    const x = db.inquiries.find(i => i.id === b.dataset.resv); if (x) reserveFromInquiry(x);
+  });
+  // turn a website reservation request into a reservation (adds the lot from the site plan if needed)
+  const reserveFromInquiry = x => {
+    let lot = db.lots.find(l => String(l.block).trim() === String(x.req.b) && String(l.lot).trim() === String(x.req.l));
+    if (!lot) {
+      const p = planLots().find(q => q.b === x.req.b && q.l === x.req.l);
+      if (!p) { toast('That lot isn’t on the site plan. Add it under Lots first.'); return; }
+      lot = { id: uid(), ...newLotFromPlan(p), status: 'available' }; db.lots.push(lot); save(); toast(`${lotName(lot)} added to your inventory.`);
+    }
+    if (lot.status !== 'available' && !confirm(`${lotName(lot)} is marked ${(STATUS[lot.status] || {}).label || lot.status}. Create a reservation for ${x.name} anyway?`)) return;
+    openForm('reservations', null, { lotId: lot.id, buyer: x.name, phone: x.phone, email: x.email }, () => {
+      x.status = 'closed'; x.notes = [x.notes, `Reservation created ${fmtDate(today())}.`].filter(Boolean).join(' ');
+    });
+  };
   document.addEventListener('change', e => {
     const s = e.target.closest('[data-inq]'); if (!s) return;
     const x = db.inquiries.find(i => i.id === s.dataset.inq); if (x) { x.status = s.value; save(); render(); toast('Inquiry marked ' + s.selectedOptions[0].text.toLowerCase() + '.'); }
@@ -603,7 +623,7 @@
 
   // ================= Data tools =================
   $('#btnExport').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ ...db, web: undefined }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mendiola-lots-dashboard-${today()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast('Backup downloaded. The file isn’t password-protected, so keep it somewhere safe.');
@@ -614,13 +634,131 @@
       const d = JSON.parse(await f.text());
       if (!valid(d)) throw new Error('bad');
       if (!confirm('Replace all dashboard data in this browser with the imported file?')) return;
-      db = { ...EMPTY(), ...d }; save(); render(); toast('Data imported.');
+      db = { ...EMPTY(), ...d, web: db.web }; save(); render(); toast('Data imported.');
     } catch (err) { alert('That file isn’t a Mendiola Lots dashboard backup.'); }
   });
-  $('#btnSample').addEventListener('click', () => { if (confirm('Replace all current data with sample data?')) { db = sampleData(); save(); render(); toast('Sample data loaded.'); } });
-  const clearAll = msg => { if (confirm(msg)) { db = EMPTY(); save(); render(); toast('All data cleared.'); } };
+  $('#btnSample').addEventListener('click', () => { if (confirm('Replace all current data with sample data?')) { db = { ...sampleData(), web: db.web }; save(); render(); toast('Sample data loaded.'); } });
+  const clearAll = msg => { if (confirm(msg)) { db = { ...EMPTY(), web: db.web }; save(); render(); toast('All data cleared.'); } };
   $('#btnClear').addEventListener('click', () => clearAll('Delete ALL lots, reservations, inquiries and payments from this browser? Export a backup first if you need it.'));
   $('#btnFresh').addEventListener('click', () => clearAll('Remove the sample data and start with an empty dashboard?'));
+
+  // ================= Website reservation requests (Supabase) =================
+  // The site plan's pop-up saves requests to Supabase (see supabase-config.js and supabase/setup.sql).
+  // A connected account pulls them into Inquiries, saves, then deletes them from Supabase.
+  const WEB_ON = typeof SUPABASE !== 'undefined' && !!SUPABASE.url && !!SUPABASE.anonKey;
+  const SB = WEB_ON ? SUPABASE.url.replace(/\/$/, '') : '';
+  let webToken = null, webExp = 0, webBusy = false;
+  const webConnected = () => WEB_ON && !isDemo && !!db && !!db.web && !!db.web.refresh;
+  // demo mode (no Supabase yet): the site plan's pop-up keeps requests in this browser under INBOX
+  const INBOX = 'mendiola-web-requests';
+  const webAvailable = () => !!db && (WEB_ON ? webConnected() : true);
+  const addRequests = rows => {
+    const have = new Set(db.inquiries.map(x => x.remoteId).filter(Boolean));
+    const fresh = rows.filter(x => x && x.id && !have.has(x.id));
+    fresh.forEach(x => db.inquiries.unshift({
+      id: uid(), remoteId: x.id, source: 'website', date: iso(x.created_at || new Date()), status: 'new',
+      name: x.name || '', phone: x.phone || '', email: x.email || '', lot: x.lot || '',
+      req: x.block && x.lot_no ? { b: Number(x.block), l: Number(x.lot_no) } : null,
+      actions: ['Reservation request', ...String(x.actions || '').split(', ').filter(a => a && a !== 'Ready to reserve')].join(', '),
+      notes: x.message || ''
+    }));
+    return fresh.length;
+  };
+  const syncLocal = async () => {
+    let rows = []; try { rows = JSON.parse(localStorage.getItem(INBOX) || '[]'); } catch (e) {}
+    if (!Array.isArray(rows) || !rows.length) return 0;
+    const n = addRequests(rows);
+    if (isDemo) return n;   // the demo account isn't saved, so leave the requests for a real account too
+    save(); await saving;
+    if (saveFailed) throw new Error('Couldn’t save the new requests in this browser.');
+    const ids = new Set(rows.map(x => x.id));
+    try { const now = JSON.parse(localStorage.getItem(INBOX) || '[]'); localStorage.setItem(INBOX, JSON.stringify(now.filter(x => !ids.has(x.id)))); } catch (e) {}
+    return n;
+  };
+  addEventListener('storage', e => { if (e.key === INBOX && db && !WEB_ON) checkWeb(true); });
+  const sb = (path, opts = {}, token) => fetch(SB + path, { ...opts,
+    headers: { apikey: SUPABASE.anonKey, Authorization: 'Bearer ' + (token || SUPABASE.anonKey), 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  const sbAuth = async (grant, body) => {
+    const r = await sb('/auth/v1/token?grant_type=' + grant, { method: 'POST', body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error_description || j.msg || j.message || 'Sign-in failed.'), { status: r.status });
+    webToken = j.access_token; webExp = Date.now() + ((j.expires_in || 3600) - 60) * 1000;
+    return j;
+  };
+  const syncWeb = async () => {
+    if (!webConnected() || webBusy) return 0;
+    webBusy = true;
+    try {
+      if (!webToken || Date.now() > webExp) {
+        try { const j = await sbAuth('refresh_token', { refresh_token: db.web.refresh }); db.web.refresh = j.refresh_token; save(); }
+        catch (e) {
+          if (e.status && e.status < 500) { db.web.refresh = ''; save(); throw new Error('The website connection has expired. Reconnect it under “Website requests”.'); }
+          throw e;
+        }
+      }
+      const r = await sb('/rest/v1/reservation_requests?select=*&order=created_at.asc', {}, webToken);
+      if (!r.ok) throw new Error('Supabase answered ' + r.status + '.');
+      const rows = await r.json();
+      const fresh = addRequests(rows);
+      db.web.last = new Date().toISOString();
+      save(); await saving;
+      if (saveFailed) throw new Error('Couldn’t save the new requests in this browser, so they were left on the server.');
+      if (rows.length) {
+        const d = await sb('/rest/v1/reservation_requests?id=in.(' + rows.map(x => x.id).join(',') + ')', { method: 'DELETE' }, webToken);
+        if (!d.ok) console.warn('Could not remove imported requests from Supabase', d.status);
+      }
+      return fresh;
+    } finally { webBusy = false; }
+  };
+  const checkWeb = async quiet => {
+    try {
+      const n = WEB_ON ? await syncWeb() : await syncLocal();
+      if (n) { render(); toast(`${n} new reservation request${n === 1 ? '' : 's'} from the website.`); }
+      else if (!quiet) toast('No new requests from the website.');
+    } catch (e) { render(); toast(e.message || 'Couldn’t reach the website. Try again later.'); }
+  };
+  setInterval(() => { if (webAvailable() && document.visibilityState === 'visible') checkWeb(true); }, WEB_ON ? 2 * 60 * 1000 : 15 * 1000);
+
+  const openWeb = () => {
+    $('#dlgTitle').textContent = 'Website requests';
+    const msg = h => { dlgBody.innerHTML = `<div class="dlg-msg">${h}</div>`; $('#dlgSave').textContent = 'OK'; dlgSubmit = () => true; dlg.showModal(); $('#dlgSave').focus(); };
+    if (!WEB_ON) return msg('<p><b>Demo mode.</b> Reservation requests sent from the site plan’s pop-up in <b>this browser</b> appear in <b>Inquiries</b> automatically, marked “Website”. Try it: open the <a href="plan.html" target="_blank" rel="noopener">site plan</a> in another tab, pick a lot and send a request.</p><p class="muted">Requests from buyers’ own phones need the online connection (Supabase). Add its details to supabase-config.js to switch it on.</p>');
+    if (isDemo && WEB_ON) return msg('<p>The demo account can’t connect to the website. Sign in to your own account to receive reservation requests.</p>');
+    if (webConnected()) {
+      dlgBody.innerHTML = `<div class="dlg-msg"><p>Connected as <b>${esc(db.web.email)}</b>. New reservation requests from the site plan appear in <b>Inquiries</b> when you sign in and every 2 minutes while the dashboard is open, then are removed from Supabase.</p>
+        <p class="muted">Last checked: ${db.web.last ? new Date(db.web.last).toLocaleString('en-PH') : 'not yet'}</p>
+        <p><button class="link danger" type="button" id="webOff">Disconnect this account</button></p></div>`;
+      $('#dlgSave').textContent = 'Check now';
+      dlgSubmit = () => { checkWeb(false); return true; };
+      $('#webOff').addEventListener('click', () => { db.web = null; webToken = null; save(); dlg.close(); render(); toast('Website requests disconnected.'); });
+      dlg.showModal(); $('#dlgSave').focus(); return;
+    }
+    dlgBody.innerHTML = `<p class="dlg-msg">Sign in with your <b>Supabase owner login</b> (not your dashboard password). It’s the user you added in Supabase → Authentication and made an owner with step 4 of setup.sql.</p>
+      <div class="fld full"><label for="f-wemail">Owner email</label><input id="f-wemail" name="wemail" type="email" autocomplete="username"><span class="err" data-for="wemail"></span></div>
+      <div class="fld full"><label for="f-wpw">Owner password</label><input id="f-wpw" name="wpw" type="password" autocomplete="current-password"><span class="err" data-for="wpw"></span></div>`;
+    $('#dlgSave').textContent = 'Connect';
+    dlgSubmit = () => {
+      const em = dlgForm.elements.namedItem('wemail').value.trim(), pw = dlgForm.elements.namedItem('wpw').value;
+      const err = (k, m) => { dlgBody.querySelector(`[data-for="${k}"]`).textContent = m; };
+      dlgBody.querySelectorAll('.err').forEach(x => { x.textContent = ''; });
+      if (!/^\S+@\S+\.\S+$/.test(em)) { err('wemail', 'Enter the owner email.'); return false; }
+      if (!pw) { err('wpw', 'Enter the owner password.'); return false; }
+      $('#dlgSave').disabled = true;
+      (async () => {
+        try {
+          let j; try { j = await sbAuth('password', { email: em, password: pw }); } catch (e) { err('wpw', e.status && e.status < 500 ? 'Wrong email or password for Supabase.' : 'Couldn’t reach Supabase. Try again.'); return; }
+          const a = await sb('/rest/v1/dashboard_admins?select=user_id', {}, webToken);
+          const rows = a.ok ? await a.json() : [];
+          if (!rows.length) { webToken = null; err('wemail', 'This login isn’t a dashboard owner yet. Run step 4 of supabase/setup.sql for this email.'); return; }
+          db.web = { email: em, refresh: j.refresh_token, last: '' }; save(); await saving;
+          dlg.close(); toast('Connected. Checking for requests…'); checkWeb(false);
+        } finally { $('#dlgSave').disabled = false; }
+      })();
+      return false;
+    };
+    dlg.showModal(); $('#f-wemail').focus();
+  };
+  $('#btnWeb').addEventListener('click', openWeb);
 
   // ================= Sign in =================
   const lock = $('#lock'), lockForm = $('#lockForm'), uname = $('#uname'), pw1 = $('#pw1'), pw2 = $('#pw2'), lockErr = $('#lockErr'), lockBtn = $('#lockBtn');
@@ -650,6 +788,7 @@
     $('#whoName').textContent = user;
     $('#btnPw').hidden = isDemo;
     render();
+    if (webAvailable()) checkWeb(true);
   };
   const begin = (u, data, key, s) => { user = u; db = valid(data) ? { ...EMPTY(), ...data } : EMPTY(); cryptoKey = key; salt = s; };
   const addUser = u => { const list = users(); if (!list.includes(u)) { list.push(u); localStorage.setItem(USERS, JSON.stringify(list)); } };
@@ -706,7 +845,7 @@
     showLock(); toast(`Account “${u}” deleted.`);
   });
 
-  const signOut = async () => { await saving; db = null; cryptoKey = null; salt = null; user = null; location.reload(); };
+  const signOut = async () => { await saving; webToken = null; db = null; cryptoKey = null; salt = null; user = null; location.reload(); };
   const confirmSignOut = () => {
     $('#dlgTitle').textContent = 'Sign out?';
     dlgBody.innerHTML = isDemo

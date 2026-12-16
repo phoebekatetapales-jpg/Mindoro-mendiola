@@ -269,3 +269,5 @@ body.locked .dh,body.locked .layout{display:none}
 .sp-list>b{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .sp-list .sp-dl{margin:8px 0 0}
 .sp-list .sp-warn{margin:8px 0 0}
+.web-b{height:20px;padding:0 8px;font-size:11px;margin-left:4px;vertical-align:1px}
+.dlg-msg p{margin:0 0 10px}

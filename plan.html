@@ -117,10 +117,49 @@
 
 <div class="selbar" id="selbar" hidden>
   <div><b id="sbName"></b><span id="sbMeta"></span></div>
-  <a class="btn btn-lemon" id="sbGo" href="index.html#reserve">Reserve</a>
+  <a class="btn btn-lemon" id="sbGo" href="index.html#reserve" data-reserve>Reserve</a>
 </div>
 
 <div class="tip" id="tip" role="tooltip" hidden></div>
+
+<dialog class="rq" id="rq" aria-labelledby="rqTitle">
+  <form id="rqForm" novalidate>
+    <div class="rq-h">
+      <div><span class="rq-k">Reserve this lot</span><h2 id="rqTitle">Block · Lot</h2><p id="rqLot"></p></div>
+      <button type="button" class="rq-x" id="rqClose" aria-label="Close">×</button>
+    </div>
+    <div id="rqFill">
+      <div class="fields">
+        <div class="fld full"><label for="rq-name">Full name *</label><input id="rq-name" name="name" type="text" autocomplete="name" maxlength="120"><span class="err" data-for="name"></span></div>
+        <div class="fld"><label for="rq-tel">Mobile / Viber / WhatsApp *</label><input id="rq-tel" name="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="40"><span class="err" data-for="tel"></span></div>
+        <div class="fld"><label for="rq-email">Email address</label><input id="rq-email" name="email" type="email" autocomplete="email" maxlength="160"><span class="err" data-for="email"></span></div>
+        <fieldset class="fld full"><legend>I’d like to *</legend>
+          <div class="opts">
+            <label class="opt"><input type="checkbox" name="act" value="Ready to reserve" checked><span>Reserve this lot</span></label>
+            <label class="opt"><input type="checkbox" name="act" value="Book a site tripping"><span>Book a site tripping</span></label>
+            <label class="opt"><input type="checkbox" name="act" value="Request computation"><span>Get a payment computation</span></label>
+          </div><span class="err" data-for="act"></span>
+        </fieldset>
+        <div class="fld full"><label for="rq-msg">Message <span class="opt-l">(optional)</span></label><textarea id="rq-msg" name="msg" rows="3" maxlength="1000" placeholder="Preferred payment term, best time to call, questions…"></textarea></div>
+        <div class="rq-hp" aria-hidden="true"><label for="rq-web">Leave this empty</label><input id="rq-web" name="hpx" type="text" tabindex="-1" autocomplete="off" data-lpignore="true"></div>
+        <label class="rq-ok fld full"><input type="checkbox" name="consent"><span>I agree that Mendiola Lots may keep these details and contact me about this lot, in line with the Data Privacy Act of 2012.</span></label>
+        <span class="err rq-cerr" data-for="consent"></span>
+      </div>
+      <div class="fact">
+        <small>Sending this doesn’t reserve the lot yet. Our sales team will contact you to confirm availability and the reservation fee. Nothing is charged online.</small>
+        <button class="btn btn-lemon" type="submit" id="rqSend">Send request</button>
+      </div>
+      <p class="rq-fail" id="rqFail" role="alert" hidden></p>
+    </div>
+    <div class="rq-done" id="rqDone" hidden>
+      <span class="rq-check" aria-hidden="true">✓</span>
+      <h3>Request sent</h3>
+      <p id="rqDoneTxt"></p>
+      <p class="rq-demo" id="rqDemo" hidden><b>Demo mode:</b> this request is saved in this browser only. Open the <a href="dashboard.html" target="_blank" rel="noopener">staff dashboard</a> in this browser to see it arrive in Inquiries.</p>
+      <button class="btn btn-lemon" type="button" id="rqDoneBtn">Done</button>
+    </div>
+  </form>
+</dialog>
 
 <footer>
   <div class="wrap">
@@ -132,6 +171,7 @@
 </footer>
 
 <script src="plan-data.js"></script>
+<script src="supabase-config.js"></script>
 <script src="plan.js"></script>
 </body>
 </html>
