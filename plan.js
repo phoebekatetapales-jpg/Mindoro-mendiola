@@ -238,6 +238,12 @@
     const a = e.target.closest('[data-reserve]'); if (!a || !sel || !sel.s || !window.MLReserve) return;
     e.preventDefault(); hideTip(); MLReserve.open({ lot: PLAN.lots[sel.i] });
   });
+  // header "Reserve a lot": the selected lot if it's available, otherwise the lot chooser
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-reserve-any]'); if (!a || !window.MLReserve) return;
+    e.preventDefault(); hideTip(); setMenu(false);
+    MLReserve.open(sel && sel.s ? { lot: PLAN.lots[sel.i] } : {});
+  });
 
   // ---- start ----
   renderList(); renderPick();
