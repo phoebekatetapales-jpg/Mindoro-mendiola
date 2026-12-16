@@ -1,4 +1,4 @@
-/* Prime Lots — land sales & reservation guide
+/* Mendiola Lots — land sales & reservation guide
    Look: warm, grounded, trustworthy. Cream paper, forest green, harvest gold.
    Type: Cormorant Garamond headings / Inter for everything else. */
 :root{
@@ -265,7 +265,8 @@ footer{background:var(--forest-2);color:rgba(244,236,217,.75)}
 .fl{padding:96px 64px 64px 0;border-right:1px solid var(--line-dark);display:flex;flex-direction:column;justify-content:space-between;gap:96px}
 .fl .btn{align-self:flex-start;color:var(--cream);border-color:rgba(244,236,217,.6)}
 .fl .btn:hover{background:var(--cream);color:var(--forest-2)}
-.mark{font:600 clamp(72px,11vw,180px)/.86 var(--serif);color:var(--cream);letter-spacing:.01em}
+.fl{container-type:inline-size}
+.mark{font:600 clamp(40px,18.5cqw,180px)/.86 var(--serif);color:var(--cream);letter-spacing:.01em}
 .fr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;padding:96px 0 64px 64px}
 .fr h4{font:600 14px/1.35 var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--gold);margin-bottom:24px}
 .fr ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}

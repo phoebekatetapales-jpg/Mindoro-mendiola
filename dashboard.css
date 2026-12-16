@@ -1,4 +1,4 @@
-/* Prime Lots — sales dashboard. Same brand tokens as the public site. */
+/* Mendiola Lots — sales dashboard. Same brand tokens as the public site. */
 :root{
   --bg:#f7f3ea;--surface:#fffdf8;--sand:#efe7d6;--sage:#e6ece2;
   --ink:#1b2a21;--text:#3e4a43;--muted:#66716a;
@@ -213,7 +213,9 @@ body.locked .dh,body.locked .layout{display:none}
   .who{font-size:12px;max-width:110px;padding:0}
   .dh-r{gap:6px}
   .dh .lg{display:none}
-  .dh .logo{letter-spacing:.02em}
+  .dh .logo{letter-spacing:.02em;font-size:14px;white-space:normal;width:min-content;line-height:1.05}
+  .dh .btn-ghost{padding:0 8px}
+  .who{gap:5px}
   .dh{padding:0 12px}
   .demo-box{flex-wrap:wrap}
 }

@@ -431,7 +431,7 @@
   // ================= Data tools =================
   $('#btnExport').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `primelots-dashboard-${today()}.json`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mendiola-lots-dashboard-${today()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast('Backup downloaded. The file isn’t password-protected, so keep it somewhere safe.');
   });
@@ -442,7 +442,7 @@
       if (!valid(d)) throw new Error('bad');
       if (!confirm('Replace all dashboard data in this browser with the imported file?')) return;
       db = { ...EMPTY(), ...d }; save(); render(); toast('Data imported.');
-    } catch (err) { alert('That file isn’t a Prime Lots dashboard backup.'); }
+    } catch (err) { alert('That file isn’t a Mendiola Lots dashboard backup.'); }
   });
   $('#btnSample').addEventListener('click', () => { if (confirm('Replace all current data with sample data?')) { db = sampleData(); save(); render(); toast('Sample data loaded.'); } });
   const clearAll = msg => { if (confirm(msg)) { db = EMPTY(); save(); render(); toast('All data cleared.'); } };
@@ -463,7 +463,7 @@
       ? `Pick a username and a password of at least ${MIN} characters. Your password encrypts your dashboard data in this browser and can’t be recovered, so keep it somewhere safe.`
       : (localStorage.getItem(LEGACY_ENC) && !users().length
         ? 'Choose a username and enter your existing dashboard password. Your saved data will move to that username.'
-        : 'Sign in to the Prime Lots sales dashboard.');
+        : 'Sign in to the Mendiola Lots sales dashboard.');
     $('#pw2wrap').hidden = !create;
     pw1.autocomplete = create ? 'new-password' : 'current-password';
     lockBtn.textContent = create ? 'Create account' : 'Sign in';
