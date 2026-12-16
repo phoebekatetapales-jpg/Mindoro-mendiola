@@ -15,13 +15,19 @@
 <div class="lock" id="lock" hidden>
   <form class="lock-card" id="lockForm" novalidate>
     <div class="lock-logo">PRIME LOTS <span>/ sales dashboard</span></div>
-    <h1 id="lockTitle">Enter password</h1>
+    <h1 id="lockTitle">Sign in</h1>
     <p class="lock-text" id="lockText"></p>
+    <div class="fld"><label for="uname">Username</label><input type="text" id="uname" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></div>
     <div class="fld"><label for="pw1">Password</label><input type="password" id="pw1" autocomplete="current-password"></div>
     <div class="fld" id="pw2wrap" hidden><label for="pw2">Confirm password</label><input type="password" id="pw2" autocomplete="new-password"></div>
     <p class="lock-err" id="lockErr" role="alert"></p>
-    <button class="btn btn-gold lock-btn" type="submit" id="lockBtn">Unlock</button>
-    <div class="lock-links"><button class="link" type="button" id="lockReset">Forgot password?</button><a href="index.html">← Back to website</a></div>
+    <button class="btn btn-gold lock-btn" type="submit" id="lockBtn">Sign in</button>
+    <div class="lock-links"><button class="link" type="button" id="lockSwitch">Create an account</button><button class="link" type="button" id="lockReset">Forgot password?</button></div>
+    <div class="demo-box">
+      <div><b>Just looking?</b> Try the demo account.<br><span>Username <code>demo</code> · Password <code>demo1234</code></span></div>
+      <button class="btn btn-ghost" type="button" id="demoBtn">Use demo</button>
+    </div>
+    <a class="lock-back" href="index.html">← Back to website</a>
   </form>
 </div>
 
@@ -29,9 +35,10 @@
   <a class="logo" href="dashboard.html">PRIME LOTS <span>/ sales dashboard</span></a>
   <div class="dh-r">
     <a class="btn btn-ghost" href="index.html">View website</a>
-    <button class="btn btn-ghost" type="button" id="btnExport">Export data</button>
-    <label class="btn btn-ghost" for="importFile">Import data</label>
-    <button class="btn btn-ghost" type="button" id="btnLock">Lock</button>
+    <button class="btn btn-ghost" type="button" id="btnExport">Export<span class="lg"> data</span></button>
+    <label class="btn btn-ghost" for="importFile">Import<span class="lg"> data</span></label>
+    <span class="who" title="Signed in"><span class="who-dot" aria-hidden="true"></span><span id="whoName"></span></span>
+    <button class="btn btn-ghost" type="button" id="btnLock">Sign out</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
 </header>
@@ -44,15 +51,19 @@
     <a href="#inquiries" data-tab="inquiries">Inquiries</a>
     <a href="#payments" data-tab="payments">Payments</a>
     <div class="side-foot">
-      <p>Data is encrypted and saved in this browser only. Use <b>Export data</b> to back up or move it to another device. Locks after 30 minutes of inactivity.</p>
+      <p>Data is encrypted and saved in this browser only. Use <b>Export data</b> to back up or move it to another device. Each username has its own data. Signs out after 30 minutes of inactivity.</p>
       <button class="link" type="button" id="btnPw">Change password</button>
-      <button class="link" type="button" id="btnLock2">Lock dashboard</button>
+      <button class="link" type="button" id="btnLock2">Sign out</button>
       <button class="link" type="button" id="btnSample">Load sample data</button>
       <button class="link danger" type="button" id="btnClear">Clear all data</button>
     </div>
   </nav>
 
   <main class="main">
+    <div class="banner demo" id="demoBanner" hidden>
+      <span><b>Demo account.</b> This is sample data. You can try everything, but changes aren’t saved and reset when you sign out.</span>
+      <button class="btn btn-gold" type="button" id="btnDemoOut">Create my own account</button>
+    </div>
     <div class="banner" id="sampleBanner" hidden>
       <span><b>You’re viewing sample data.</b> The lots, buyers and payments below are examples, not real records.</span>
       <button class="btn btn-gold" type="button" id="btnFresh">Start with my own data</button>

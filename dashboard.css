@@ -42,7 +42,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dh{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;background:var(--forest-2);color:var(--cream)}
 .logo{font:700 20px/1 var(--serif);letter-spacing:.06em;text-decoration:none;white-space:nowrap}
 .logo span{font:400 14px var(--sans);letter-spacing:0;color:rgba(244,236,217,.6)}
-.dh-r{display:flex;gap:8px;overflow-x:auto}
+.dh-r{display:flex;align-items:center;gap:8px;overflow-x:auto;min-width:0}
+.dh .logo{flex:none}
+.dh-r>*{flex:none}
 .dh .btn-ghost{color:var(--cream);border-color:var(--line-dark)}
 .dh .btn-ghost:hover{background:rgba(244,236,217,.08)}
 
@@ -160,6 +162,8 @@ dialog::backdrop{background:rgba(20,48,31,.45)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:70;background:var(--forest);color:var(--cream);padding:10px 16px;border-radius:8px;font-size:14px;transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
+[hidden]{display:none!important}
+
 /* lock screen */
 body.locked .dh,body.locked .layout{display:none}
 .lock{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(80% 60% at 80% 10%,#2c5a40 0%,transparent 70%),linear-gradient(180deg,#1a3c29,var(--forest-2))}
@@ -174,7 +178,15 @@ body.locked .dh,body.locked .layout{display:none}
 .lock-btn{height:44px;width:100%}
 .lock-btn:disabled{opacity:.6;cursor:wait}
 .lock-links{display:flex;justify-content:space-between;gap:12px;font-size:13px}
-.lock-links a{color:var(--muted)}
+.lock-back{font-size:13px;color:var(--muted);text-align:center}
+.demo-box{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px dashed var(--gold);border-radius:10px;background:#fbf7ec;font-size:13px}
+.demo-box span{color:var(--muted)}
+.demo-box code{font:600 12px ui-monospace,Consolas,monospace;background:#f1e7cf;color:var(--ink);padding:1px 5px;border-radius:4px}
+.demo-box .btn{flex:none}
+.who{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--cream);padding:0 6px;max-width:180px}
+.who #whoName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
+.banner.demo{background:#fbf3df;border-color:var(--gold)}
 
 /* responsive */
 @media (max-width:1300px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -195,5 +207,13 @@ body.locked .dh,body.locked .layout{display:none}
   .dlg-b{grid-template-columns:minmax(0,1fr)}
   .dh .btn-ghost{height:32px;padding:0 10px;font-size:12px}
   .dh .dh-r a.btn{display:none}
+  .dh{gap:10px}
+  .dh .logo{font-size:15px}
+  .who{font-size:12px;max-width:110px;padding:0}
+  .dh-r{gap:6px}
+  .dh .lg{display:none}
+  .dh .logo{letter-spacing:.02em}
+  .dh{padding:0 12px}
+  .demo-box{flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

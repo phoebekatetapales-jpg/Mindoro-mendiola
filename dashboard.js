@@ -1,13 +1,17 @@
 {
-  // ================= Encrypted storage =================
-  // Data is encrypted with AES-GCM using a key derived from the password (PBKDF2-SHA256).
-  // The password itself is never stored; a wrong password simply fails to decrypt.
-  const LEGACY = 'primelots-dashboard-v1';          // old unencrypted copy (migrated, then removed)
-  const ENC = 'primelots-dashboard-enc-v1';
+  // ================= Accounts & encrypted storage =================
+  // Each account's data is encrypted with AES-GCM using a key derived from its password (PBKDF2-SHA256).
+  // Passwords are never stored; a wrong password simply fails to decrypt.
+  const LEGACY_PLAIN = 'primelots-dashboard-v1';      // oldest: unencrypted (migrated, then removed)
+  const LEGACY_ENC = 'primelots-dashboard-enc-v1';    // single-password version (migrated to an account, then removed)
+  const USERS = 'primelots-dashboard-users';
+  const acctKey = u => 'primelots-dashboard-acct:' + u;
+  const DEMO_USER = 'demo', DEMO_PASS = 'demo1234';
   const ITER = 310000;
   const EMPTY = () => ({ lots: [], reservations: [], inquiries: [], payments: [], sample: false });
   const valid = d => d && ['lots', 'reservations', 'inquiries', 'payments'].every(k => Array.isArray(d[k]));
-  let db = null, cryptoKey = null, salt = null, saving = Promise.resolve();
+  let db = null, cryptoKey = null, salt = null, user = null, isDemo = false, saving = Promise.resolve();
+  const users = () => { try { const u = JSON.parse(localStorage.getItem(USERS)); return Array.isArray(u) ? u : []; } catch (e) { return []; } };
   const b64 = u8 => btoa(String.fromCharCode(...u8));
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const deriveKey = async (pw, saltBytes) => {
@@ -19,16 +23,16 @@
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)));
     return JSON.stringify({ v: 1, salt: b64(saltBytes), iv: b64(iv), data: b64(ct) });
   };
-  const decryptStored = async (pw) => {
-    const blob = JSON.parse(localStorage.getItem(ENC));
+  const decryptBlob = async (storageKey, pw) => {
+    const blob = JSON.parse(localStorage.getItem(storageKey));
     const s = unb64(blob.salt), key = await deriveKey(pw, s);
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, key, unb64(blob.data)); // throws on wrong password
     return { data: JSON.parse(new TextDecoder().decode(pt)), key, salt: s };
   };
   const save = () => {
-    if (!cryptoKey || !db) return;
-    const snapshot = JSON.stringify(db), key = cryptoKey, s = salt;
-    saving = saving.then(() => encryptWith(key, s, snapshot)).then(out => localStorage.setItem(ENC, out))
+    if (isDemo || !cryptoKey || !db || !user) return;   // the demo account never saves
+    const snapshot = JSON.stringify(db), key = cryptoKey, s = salt, k = acctKey(user);
+    saving = saving.then(() => encryptWith(key, s, snapshot)).then(out => localStorage.setItem(k, out))
       .catch(() => toast('Could not save — browser storage is full or blocked.'));
   };
 
@@ -418,7 +422,8 @@
       }
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    $('#sampleBanner').hidden = !db.sample;
+    $('#sampleBanner').hidden = !db.sample || isDemo;
+    $('#demoBanner').hidden = !isDemo;
     if (tab === 'overview') renderOverview(); else renderTable(tab);
   };
   addEventListener('hashchange', () => { if (!db) return; render(); scrollTo(0, 0); });
@@ -444,69 +449,103 @@
   $('#btnClear').addEventListener('click', () => clearAll('Delete ALL lots, reservations, inquiries and payments from this browser? Export a backup first if you need it.'));
   $('#btnFresh').addEventListener('click', () => clearAll('Remove the sample data and start with an empty dashboard?'));
 
-  // ================= Password lock =================
-  const lock = $('#lock'), lockForm = $('#lockForm'), pw1 = $('#pw1'), pw2 = $('#pw2'), lockErr = $('#lockErr'), lockBtn = $('#lockBtn');
-  const MIN = 8;
-  const hasData = () => !!localStorage.getItem(ENC);
-  const showLock = () => {
-    const setup = !hasData();
+  // ================= Sign in =================
+  const lock = $('#lock'), lockForm = $('#lockForm'), uname = $('#uname'), pw1 = $('#pw1'), pw2 = $('#pw2'), lockErr = $('#lockErr'), lockBtn = $('#lockBtn');
+  const MIN = 8, UNAME = /^[a-z0-9._-]{3,30}$/;
+  let mode = 'signin';
+  const norm = s => s.trim().toLowerCase();
+  const showLock = m => {
+    mode = m || (users().length || localStorage.getItem(LEGACY_ENC) ? 'signin' : 'create');
+    const create = mode === 'create';
     document.body.classList.add('locked'); lock.hidden = false;
-    $('#lockTitle').textContent = setup ? 'Create a dashboard password' : 'Enter password';
-    $('#lockText').textContent = setup
-      ? `Choose a password of at least ${MIN} characters. It encrypts the dashboard data saved in this browser. There’s no way to recover it, so keep it somewhere safe.`
-      : 'The dashboard is locked. Enter the password to open it.';
-    $('#pw2wrap').hidden = !setup;
-    pw1.autocomplete = setup ? 'new-password' : 'current-password';
-    lockBtn.textContent = setup ? 'Create password & open' : 'Unlock';
-    $('#lockReset').hidden = setup;
+    $('#lockTitle').textContent = create ? 'Create an account' : 'Sign in';
+    $('#lockText').textContent = create
+      ? `Pick a username and a password of at least ${MIN} characters. Your password encrypts your dashboard data in this browser and can’t be recovered, so keep it somewhere safe.`
+      : (localStorage.getItem(LEGACY_ENC) && !users().length
+        ? 'Choose a username and enter your existing dashboard password. Your saved data will move to that username.'
+        : 'Sign in to the Prime Lots sales dashboard.');
+    $('#pw2wrap').hidden = !create;
+    pw1.autocomplete = create ? 'new-password' : 'current-password';
+    lockBtn.textContent = create ? 'Create account' : 'Sign in';
+    $('#lockSwitch').textContent = create ? '← Back to sign in' : 'Create an account';
+    $('#lockReset').hidden = create;
     lockErr.textContent = ''; pw1.value = ''; pw2.value = '';
-    setTimeout(() => pw1.focus(), 50);
+    setTimeout(() => (uname.value ? pw1 : uname).focus(), 50);
   };
-  const openApp = () => { document.body.classList.remove('locked'); lock.hidden = true; render(); };
+  const openApp = () => {
+    document.body.classList.remove('locked'); lock.hidden = true;
+    $('#whoName').textContent = user;
+    $('#btnPw').hidden = isDemo;
+    render();
+  };
+  const begin = (u, data, key, s) => { user = u; db = valid(data) ? { ...EMPTY(), ...data } : EMPTY(); cryptoKey = key; salt = s; };
+  const addUser = u => { const list = users(); if (!list.includes(u)) { list.push(u); localStorage.setItem(USERS, JSON.stringify(list)); } };
 
   lockForm.addEventListener('submit', async e => {
     e.preventDefault();
+    const u = norm(uname.value), p = pw1.value;
+    lockErr.textContent = '';
+    if (!u) { lockErr.textContent = 'Enter a username.'; uname.focus(); return; }
+    // demo account: sample data, kept in memory only
+    if (mode === 'signin' && u === DEMO_USER) {
+      if (p !== DEMO_PASS) { lockErr.textContent = 'Wrong password for the demo account. It’s ' + DEMO_PASS + '.'; return; }
+      isDemo = true; user = DEMO_USER; db = sampleData(); cryptoKey = null; salt = null;
+      openApp(); toast('Signed in to the demo account.'); return;
+    }
     if (!window.crypto || !crypto.subtle) { lockErr.textContent = 'This browser can’t encrypt data here. Open the dashboard over https (the live site).'; return; }
-    const p = pw1.value;
-    lockBtn.disabled = true; lockErr.textContent = '';
+    lockBtn.disabled = true;
     try {
-      if (!hasData()) {
-        if (p.length < MIN) throw new Error(`Use at least ${MIN} characters.`);
+      if (mode === 'create') {
+        if (!UNAME.test(u)) throw new Error('Usernames are 3–30 characters: letters, numbers, dots, dashes or underscores.');
+        if (u === DEMO_USER) throw new Error('“demo” is reserved for the demo account. Choose another username.');
+        if (users().includes(u)) throw new Error('That username already exists in this browser. Sign in instead.');
+        if (p.length < MIN) throw new Error(`Use a password of at least ${MIN} characters.`);
         if (p !== pw2.value) throw new Error('The two passwords don’t match.');
-        let legacy = null; try { legacy = JSON.parse(localStorage.getItem(LEGACY)); } catch (err) {}
-        salt = crypto.getRandomValues(new Uint8Array(16));
-        cryptoKey = await deriveKey(p, salt);
-        db = valid(legacy) ? { ...EMPTY(), ...legacy } : sampleData();
-        save(); await saving;
-        localStorage.removeItem(LEGACY);
-        openApp(); toast('Password set. The dashboard is now protected.');
+        let plain = null; try { plain = JSON.parse(localStorage.getItem(LEGACY_PLAIN)); } catch (err) {}
+        const s = crypto.getRandomValues(new Uint8Array(16));
+        begin(u, valid(plain) && !users().length ? plain : EMPTY(), await deriveKey(p, s), s);
+        save(); await saving; addUser(u); localStorage.removeItem(LEGACY_PLAIN);
+        openApp(); toast(`Account “${u}” created.`);
+      } else if (users().includes(u)) {
+        let res; try { res = await decryptBlob(acctKey(u), p); } catch (err) { throw new Error('Wrong username or password.'); }
+        begin(u, res.data, res.key, res.salt); openApp();
+      } else if (localStorage.getItem(LEGACY_ENC)) {
+        // move the earlier single-password dashboard into this username
+        if (!UNAME.test(u) || u === DEMO_USER) throw new Error('Choose a username of 3–30 letters, numbers, dots, dashes or underscores (not “demo”).');
+        let res; try { res = await decryptBlob(LEGACY_ENC, p); } catch (err) { throw new Error('Wrong password for your existing dashboard data.'); }
+        begin(u, res.data, res.key, res.salt);
+        save(); await saving; addUser(u); localStorage.removeItem(LEGACY_ENC);
+        openApp(); toast(`Your existing data is now under the username “${u}”.`);
       } else {
-        let res;
-        try { res = await decryptStored(p); } catch (err) { throw new Error('Wrong password. Try again.'); }
-        cryptoKey = res.key; salt = res.salt;
-        db = valid(res.data) ? { ...EMPTY(), ...res.data } : EMPTY();
-        openApp();
+        throw new Error('No account with that username in this browser. Check the spelling or create an account.');
       }
     } catch (err) { lockErr.textContent = err.message; pw1.select(); }
     finally { lockBtn.disabled = false; }
   });
 
+  $('#lockSwitch').addEventListener('click', () => showLock(mode === 'create' ? 'signin' : 'create'));
+  $('#demoBtn').addEventListener('click', () => { showLock('signin'); uname.value = DEMO_USER; pw1.value = DEMO_PASS; lockForm.requestSubmit(); });
   $('#lockReset').addEventListener('click', () => {
-    if (!confirm('Without the password the saved data can’t be opened. Erase ALL dashboard data in this browser and set a new password?\n\nIf you have an exported backup file, you can import it afterwards.')) return;
-    localStorage.removeItem(ENC); localStorage.removeItem(LEGACY); showLock();
+    const u = norm(uname.value);
+    if (!u || !users().includes(u)) { lockErr.textContent = 'Type the username you forgot the password for, then click “Forgot password?” again.'; uname.focus(); return; }
+    if (!confirm(`Without the password, “${u}”’s data can’t be opened. Delete the account “${u}” and ALL its dashboard data from this browser?\n\nYou can then create it again and import a backup file if you have one.`)) return;
+    localStorage.removeItem(acctKey(u)); localStorage.setItem(USERS, JSON.stringify(users().filter(x => x !== u)));
+    showLock(); toast(`Account “${u}” deleted.`);
   });
 
-  const lockNow = async () => { await saving; db = null; cryptoKey = null; salt = null; location.reload(); };
-  $('#btnLock').addEventListener('click', lockNow);
-  $('#btnLock2').addEventListener('click', lockNow);
+  const signOut = async () => { await saving; db = null; cryptoKey = null; salt = null; user = null; location.reload(); };
+  $('#btnLock').addEventListener('click', signOut);
+  $('#btnDemoOut').addEventListener('click', () => { isDemo = false; db = null; user = null; uname.value = ''; showLock('create'); });
+  $('#btnLock2').addEventListener('click', signOut);
 
-  // auto-lock after 30 minutes without activity
+  // sign out after 30 minutes without activity
   let last = Date.now();
   ['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { last = Date.now(); }, { passive: true, capture: true }));
-  setInterval(() => { if (db && Date.now() - last > 30 * 60 * 1000) lockNow(); }, 30 * 1000);
+  setInterval(() => { if (db && Date.now() - last > 30 * 60 * 1000) signOut(); }, 30 * 1000);
 
-  // change password
+  // change password (real accounts only)
   $('#btnPw').addEventListener('click', () => {
+    if (isDemo) return;
     $('#dlgTitle').textContent = 'Change password';
     $('#dlgSave').textContent = 'Change password';
     dlgBody.innerHTML = [['cur', 'Current password', 'current-password'], ['nw', 'New password', 'new-password'], ['nw2', 'Confirm new password', 'new-password']]
@@ -521,14 +560,14 @@
       (async () => {
         try {
           await saving;
-          try { await decryptStored(g('cur')); } catch (e) { err('cur', 'Current password is wrong.'); return; }
+          try { await decryptBlob(acctKey(user), g('cur')); } catch (e) { err('cur', 'Current password is wrong.'); return; }
           salt = crypto.getRandomValues(new Uint8Array(16));
           cryptoKey = await deriveKey(g('nw'), salt);
           save(); await saving;
           dlg.close(); toast('Password changed.');
         } finally { $('#dlgSave').disabled = false; }
       })();
-      return false; // dialog closes itself once the async check passes
+      return false; // the dialog closes itself once the async check passes
     };
     dlg.showModal(); $('#f-cur').focus();
   });
