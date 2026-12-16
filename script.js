@@ -30,20 +30,20 @@
 
   const DOCS = [
     { t:'Two valid government-issued IDs', d:'Passport, Driver’s License, UMID, PRC ID or National ID, together with three (3) specimen signatures.',
-      g:'<circle cx="84" cy="84" r="80"/><rect x="34" y="52" width="72" height="48"/><rect x="62" y="70" width="72" height="48"/><circle cx="84" cy="94" r="10"/><path d="M74 112c4-8 16-8 20 0"/><line x1="104" y1="88" x2="124" y2="88"/><line x1="104" y1="98" x2="120" y2="98"/>' },
+      photo:'images/doc-ids.jpg', alt:'Passport and travel documents on a desk' },
     { t:'Tax Identification Number (TIN)', d:'Your TIN ID, or BIR Form 1904 / 2316.',
-      g:'<circle cx="84" cy="84" r="80"/><circle cx="84" cy="84" r="54" stroke-dasharray="2 4"/><rect x="56" y="40" width="56" height="88"/><line x1="66" y1="58" x2="102" y2="58"/><line x1="66" y1="72" x2="102" y2="72"/><line x1="66" y1="86" x2="92" y2="86"/><g class="sw"><line x1="84" y1="84" x2="84" y2="4"/></g>' },
+      photo:'images/doc-tin.jpg', alt:'Close-up of a calculator keypad' },
     { t:'Proof of billing address', d:'Latest Meralco, water or internet bill. If it isn’t under your name, include a Barangay Certificate of Residency.',
-      g:'<circle cx="84" cy="84" r="80"/><circle cx="84" cy="84" r="40"/><path d="M84 52a16 16 0 0 1 16 16c0 12-16 30-16 30S68 80 68 68a16 16 0 0 1 16-16z"/><circle cx="84" cy="68" r="5"/><path d="M4 84h40M124 84h40" stroke-dasharray="2 4"/>' },
+      photo:'images/doc-billing.jpg', alt:'Electricity meter mounted on a concrete wall' },
     { t:'Marriage certificate', d:'Required if married. Your spouse’s valid IDs and signatures will also be required.',
-      g:'<circle cx="84" cy="84" r="80"/><circle cx="68" cy="88" r="28"/><circle cx="100" cy="88" r="28"/><path d="M84 24v20M74 34h20"/>' },
+      photo:'images/doc-marriage.jpg', alt:'Two gold wedding rings on a wooden table' },
     { t:'Special Power of Attorney (SPA)', d:'Required if buying through a representative, or if you are an Overseas Filipino Worker (OFW).',
-      g:'<circle cx="84" cy="84" r="80"/><polygon points="84,16 152,124 16,124"/><circle cx="84" cy="16" r="3" fill="currentColor"/><circle cx="152" cy="124" r="3" fill="currentColor"/><circle cx="16" cy="124" r="3" fill="currentColor"/><path d="M60 92l16 14 32-34"/>' }
+      photo:'images/doc-spa.jpg', alt:'Contract papers with a fountain pen ready to sign' }
   ];
   const comp = document.getElementById('comp'), prog = document.getElementById('prog');
   comp.innerHTML = DOCS.map((x, i) => `
     <div class="cp" id="doc-${i}">
-      <svg viewBox="0 0 168 168" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${x.g}<text x="140" y="34" fill="#c9a24f" stroke="none" font-size="14">✦</text></svg>
+      <figure class="doc-photo"><img src="${esc(x.photo)}" alt="${esc(x.alt)}" loading="lazy" width="800" height="600"></figure>
       <div><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>
       <label class="tick"><input type="checkbox" data-doc="${i}"><span>I have this ready</span></label></div>
     </div>`).join('');
