@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prime Lots — Sales &amp; Reservation Guide</title>
-<meta name="claude:search" content="A single-page property sales site for prime residential and commercial lots, laid out as a buyer's reservation guide. Visitors compare lot sizes and fees, follow five steps to reserve, check documentary requirements, terms and FAQs, then fill in an inquiry form they can copy. Warm real estate design in cream, forest green and gold, with an animated subdivision map in the hero; resembles a land developer landing page.">
+<meta name="claude:search" content="A single-page property sales site for prime residential and commercial lots, laid out as a buyer's reservation guide. Visitors compare lot sizes and fees, follow five steps to reserve, check documentary requirements, terms and FAQs, then fill in an inquiry form they can copy. Warm real estate design in cream, forest green and gold, with a countryside land photo in the hero; resembles a land developer landing page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -42,7 +42,11 @@
 
 <!-- ============ 2. HERO — PLAT MAP ============ -->
 <section class="hero" id="hero">
-  <canvas id="plat" aria-hidden="true"></canvas>
+  <picture class="hero-photo">
+    <source media="(max-width: 960px)" srcset="images/hero-land-960.jpg">
+    <img src="images/hero-land-2000.jpg" alt="Green rice fields on both sides of a gravel road in Occidental Mindoro" fetchpriority="high">
+  </picture>
+  <p class="photo-credit">Illustrative photo, not the actual property · Camburay, San Jose, Occidental Mindoro · <a href="https://commons.wikimedia.org/wiki/File:Camburay,_San_Jose,_Occidental_Mindoro,_Philippines_-_panoramio.jpg" target="_blank" rel="noopener">Allan Siquioco</a>, <a href="https://creativecommons.org/licenses/by/3.0" target="_blank" rel="noopener">CC BY 3.0</a></p>
   <div class="wrap">
     <span class="kick">Property offering &amp; buyer’s reservation guide</span>
     <h1 class="h-hero" aria-label="Invest in your future: prime residential and commercial lots available.">
