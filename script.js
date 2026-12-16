@@ -5,17 +5,17 @@
 
   // ---- Data from the guide ----
   const LOTS = [
-    { name:'Residential Lot A', type:'Inner lot', sqm:100, fee:'[e.g., 5,000]', status:'Available',
+    { name:'Residential Lot A', photo:'images/lot-a.jpg', alt:'Farm road between green fields with homes in the distance, Calawag, Magsaysay, Occidental Mindoro', type:'Inner lot', sqm:100, fee:'[e.g., 5,000]', status:'Available',
       icon:'<rect x="10.5" y="10.5" width="35" height="35"/><rect x="2.5" y="10.5" width="8" height="35" opacity=".35"/><rect x="45.5" y="10.5" width="8" height="35" opacity=".35"/>' },
-    { name:'Residential Lot B', type:'Corner lot', sqm:150, fee:'[e.g., 10,000]', status:'Available',
+    { name:'Residential Lot B', photo:'images/lot-b.jpg', alt:'Open land with coconut palms and mountains, San Roque, San Jose, Occidental Mindoro', type:'Corner lot', sqm:150, fee:'[e.g., 10,000]', status:'Available',
       icon:'<rect x="2.5" y="12.5" width="41" height="41"/><line x1="2.5" y1="5.5" x2="53.5" y2="5.5"/><line x1="50.5" y1="5.5" x2="50.5" y2="53.5"/>' },
-    { name:'Commercial Lot', type:'Main road frontage', sqm:250, fee:'[e.g., 20,000]', status:'Limited slots',
+    { name:'Commercial Lot', photo:'images/lot-commercial.jpg', alt:'Tree-lined concrete main road, San Agustin, Sablayan, Occidental Mindoro', type:'Main road frontage', sqm:250, fee:'[e.g., 20,000]', status:'Limited slots',
       icon:'<rect x="2.5" y="2.5" width="51" height="34"/><line x1="0" y1="44.5" x2="56" y2="44.5"/><line x1="0" y1="53.5" x2="56" y2="53.5"/><line x1="4" y1="49" x2="52" y2="49" stroke-dasharray="4 4"/>' }
   ];
   document.getElementById('cards').innerHTML = LOTS.map(l => `
     <article class="card">
-      <div class="card-top"><svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${l.icon}</svg>
-        <span class="st${l.status === 'Available' ? '' : ' lim'}">${esc(l.status)}</span></div>
+      <figure class="lot-photo"><img src="${esc(l.photo)}" alt="${esc(l.alt)}" loading="lazy" width="960" height="540"><span class="st${l.status === 'Available' ? '' : ' lim'}">${esc(l.status)}</span></figure>
+      <div class="card-top"><svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${l.icon}</svg></div>
       <h3>${esc(l.name)}</h3><p class="type">${esc(l.type)}</p>
       <div class="size">${l.sqm}<small>sqm</small></div>
       <dl>
