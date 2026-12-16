@@ -154,6 +154,7 @@ dialog::backdrop{background:rgba(20,48,31,.45)}
 .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(31,70,50,.15)}
 .fld .err{font-size:12px;color:#a8432e;min-height:0}
 .fld .hint{font-size:12px;color:var(--muted)}
+.dlg-msg{grid-column:1/-1;margin:4px 0;font-size:15px;line-height:1.55;color:var(--ink)}
 .dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
 
 /* tooltip + toast */

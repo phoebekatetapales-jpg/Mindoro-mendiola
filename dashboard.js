@@ -534,9 +534,20 @@
   });
 
   const signOut = async () => { await saving; db = null; cryptoKey = null; salt = null; user = null; location.reload(); };
-  $('#btnLock').addEventListener('click', signOut);
+  const confirmSignOut = () => {
+    $('#dlgTitle').textContent = 'Sign out?';
+    dlgBody.innerHTML = isDemo
+      ? '<p class="dlg-msg">You’re signed in to the <b>demo account</b>. Any changes you made will be discarded.</p>'
+      : `<p class="dlg-msg">You’re signed in as <b>${esc(user)}</b>. Your data stays saved and encrypted in this browser. You’ll need your username and password to open it again.</p>`;
+    $('#dlgSave').textContent = 'Sign out';
+    $('#dlgCancel').textContent = 'Stay signed in';
+    dlgSubmit = () => { signOut(); return true; };
+    dlg.showModal(); $('#dlgCancel').focus();
+  };
+  dlg.addEventListener('close', () => { $('#dlgCancel').textContent = 'Cancel'; });
+  $('#btnLock').addEventListener('click', confirmSignOut);
   $('#btnDemoOut').addEventListener('click', () => { isDemo = false; db = null; user = null; uname.value = ''; showLock('create'); });
-  $('#btnLock2').addEventListener('click', signOut);
+  $('#btnLock2').addEventListener('click', confirmSignOut);
 
   // sign out after 30 minutes without activity
   let last = Date.now();
