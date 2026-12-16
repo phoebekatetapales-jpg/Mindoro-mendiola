@@ -31,7 +31,7 @@
         <a href="#faq">FAQ</a>
       </nav>
       <div class="hdr-r">
-        <a class="demo" href="#reserve">Reserve a lot</a>
+        <a class="demo" href="#reserve" data-reserve>Reserve a lot</a>
         <button class="menu-b" id="menuB" aria-expanded="false" aria-controls="drawer">Menu</button>
       </div>
     </div>
@@ -55,7 +55,7 @@
       <span class="ln" data-split>Prime residential &amp; commercial lots.</span>
     </h1>
     <p>Secure your dream property today with low, flexible reservation fees and hassle-free processing.</p>
-    <div class="cta-row"><a class="btn btn-lemon" href="#reserve">Reserve your lot</a><a class="btn btn-line" href="#lots">View available lots</a></div>
+    <div class="cta-row"><a class="btn btn-lemon" href="#reserve" data-reserve>Reserve your lot</a><a class="btn btn-line" href="#lots">View available lots</a></div>
     <ul class="facts" aria-label="Key facts">
       <li><b>Clean TCT</b>Verified land titles</li>
       <li><b>30 days</b>Lot held in your name</li>
@@ -147,7 +147,7 @@
       <p class="intro">Follow these steps to lock in your chosen property and keep other buyers from claiming it.</p>
       <div class="step-btns">
         <a class="btn btn-lemon" href="plan.html">Choose a lot on the site plan</a>
-        <a class="btn btn-line" href="#reserve">Start your reservation</a>
+        <a class="btn btn-line" href="#reserve" data-reserve>Start your reservation</a>
       </div>
     </div>
     <ul class="spine">
@@ -258,6 +258,9 @@
   </div>
 </footer>
 
+<script src="plan-data.js"></script>
+<script src="supabase-config.js"></script>
+<script src="reserve.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

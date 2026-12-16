@@ -24,7 +24,7 @@
         <div><dt>Reservation fee</dt><dd><span class="blank">₱${esc(l.fee)}</span></dd></div>
         <div><dt>Payment</dt><dd>Spot cash or installment</dd></div>
       </dl>
-      <a class="btn btn-line" href="#reserve" data-lot="${esc(l.name + ' — ' + l.sqm + ' sqm')}">Reserve this lot</a>
+      <a class="btn btn-line" href="#reserve" data-lot="${esc(l.name + ' — ' + l.sqm + ' sqm')}" data-reserve data-use="${l.name.startsWith('Commercial') ? 'C' : 'R'}" data-title="${esc(l.name)}" data-sub="${esc(l.type + ' · about ' + l.sqm + ' sq.m. Choose a specific lot below, or let our sales team suggest one.')}">Reserve this lot</a>
     </article>`).join('');
   document.getElementById('lotlist').innerHTML = LOTS.map(l => `<option value="${esc(l.name + ' (' + l.type + ') — ' + l.sqm + ' sqm')}">`).join('');
 
@@ -85,6 +85,13 @@
     }
     b.textContent = ok ? 'Copied' : 'Select & copy'; b.classList.toggle('ok', ok);
     setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('ok'); }, 1600);
+  });
+
+  // ---- Reservation pop-up (reserve.js); without it the buttons still scroll to the inquiry form ----
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-reserve]'); if (!a || !window.MLReserve) return;
+    e.preventDefault(); setMenu(false);
+    MLReserve.open(a.dataset.use ? { use: a.dataset.use, title: a.dataset.title, sub: a.dataset.sub, hint: a.dataset.lot } : {});
   });
 
   // ---- Form ----

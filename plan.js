@@ -5,9 +5,6 @@
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // with Supabase set up (supabase-config.js) requests go online; otherwise demo mode keeps them in this browser for the dashboard
-  const ONLINE = typeof SUPABASE !== 'undefined' && !!SUPABASE.url && !!SUPABASE.anonKey;
-  const INBOX = 'mendiola-web-requests';
 
   // ---- menu ----
   const top = $('#top'), menuB = $('#menuB');
@@ -236,72 +233,10 @@
   gLots.addEventListener('pointerleave', hideTip);
   scroll.addEventListener('scroll', hideTip, { passive: true });
 
-  // ---- reservation request pop-up (sent to Supabase; see supabase-config.js) ----
-  const rq = $('#rq'), rqForm = $('#rqForm'), R = k => rqForm.elements.namedItem(k);
-  let rqLot = null, sending = false;
-  const DRAFT = 'lot-inquiry-draft';   // shared with the inquiry form on the home page
-  const openRq = l => {
-    rqLot = l;
-    $('#rqTitle').textContent = name(l);
-    $('#rqLot').textContent = `${sqm(l.a)} · ${useName(l)} · ${hasPrice(l) ? 'spot cash ' + peso(l.p[0]) : 'price on request'}`;
-    $('#rqFill').hidden = false; $('#rqDone').hidden = true; $('#rqFail').hidden = true;
-    rqForm.querySelectorAll('.err').forEach(x => { x.textContent = ''; });
-    try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d) { if (d.name && !R('name').value) R('name').value = d.name; if (d.tel && !R('tel').value) R('tel').value = d.tel; if (d.email && !R('email').value) R('email').value = d.email; } } catch (e) {}
-    hideTip(); rq.showModal();
-    setTimeout(() => (R('name').value ? R('tel').value ? $('#rqSend') : R('tel') : R('name')).focus(), 30);
-  };
-  const closeRq = () => rq.close();
-  $('#rqClose').addEventListener('click', closeRq);
-  $('#rqDoneBtn').addEventListener('click', closeRq);
-  rq.addEventListener('click', e => { if (e.target === rq) closeRq(); });   // click on the backdrop
+  // ---- reservation request pop-up (shared with the home page: reserve.js) ----
   document.addEventListener('click', e => {
-    const a = e.target.closest('[data-reserve]'); if (!a || !sel || !sel.s) return;
-    e.preventDefault(); openRq(sel);
-  });
-  rqForm.addEventListener('submit', async e => {
-    e.preventDefault(); if (sending || !rqLot) return;
-    const v = { name: R('name').value.trim(), tel: R('tel').value.trim(), email: R('email').value.trim(), msg: R('msg').value.trim(),
-      act: [...rqForm.querySelectorAll('[name=act]:checked')].map(c => c.value) }, err = {};
-    if (v.name.length < 2) err.name = 'Please enter your full name.';
-    if (v.tel.replace(/\D/g, '').length < 7) err.tel = 'Please enter a mobile, Viber or WhatsApp number.';
-    if (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) err.email = 'That email address looks incomplete.';
-    if (!v.act.length) err.act = 'Choose at least one.';
-    if (!R('consent').checked) err.consent = 'Please tick the box so we can contact you.';
-    rqForm.querySelectorAll('.err').forEach(x => { x.textContent = err[x.dataset.for] || ''; });
-    if (Object.keys(err).length) { const k = Object.keys(err)[0]; (k === 'act' ? rqForm.querySelector('[name=act]') : R(k)).focus(); return; }
-    try { localStorage.setItem(DRAFT, JSON.stringify({ ...JSON.parse(localStorage.getItem(DRAFT) || '{}'), name: v.name, tel: v.tel, email: v.email })); } catch (e2) {}
-    const l = rqLot, done = () => {
-      $('#rqDoneTxt').textContent = `Thank you, ${v.name.split(' ')[0]}. We’ve received your request for ${name(l)}. Our sales team will contact you on ${v.tel} to confirm the lot and the reservation fee.`;
-      $('#rqDemo').hidden = ONLINE;
-      $('#rqFill').hidden = true; $('#rqDone').hidden = false; $('#rqDoneBtn').focus();
-    };
-    if (R('hpx').value) { setTimeout(done, 600); return; }   // filled-in hidden field: a bot, drop quietly
-    const row = { name: v.name, phone: v.tel, email: v.email || null, block: l.b, lot_no: l.l,
-      lot: `Block ${l.b}, Lot ${l.l} — ${useName(l)}${l.c ? ' (' + l.c + ')' : ''}, ${l.a} sq.m.${hasPrice(l) ? ', spot cash ' + peso(l.p[0]) : ''}`,
-      actions: v.act.join(', '), message: v.msg || null };
-    if (!ONLINE) {   // demo mode: keep the request in this browser; the staff dashboard picks it up from here
-      try {
-        const box = JSON.parse(localStorage.getItem(INBOX) || '[]');
-        box.push({ id: 'demo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), created_at: new Date().toISOString(), ...row });
-        localStorage.setItem(INBOX, JSON.stringify(box.slice(-200)));
-        R('msg').value = ''; R('consent').checked = false; done();
-      } catch (e4) { const f = $('#rqFail'); f.hidden = false; f.innerHTML = `We couldn’t save your request in this browser. Please <a href="${reserveHref(l)}">use the inquiry form</a> instead.`; }
-      return;
-    }
-    sending = true; $('#rqSend').disabled = true; $('#rqSend').textContent = 'Sending…'; $('#rqFail').hidden = true;
-    try {
-      const res = await fetch(SUPABASE.url.replace(/\/$/, '') + '/rest/v1/reservation_requests', {
-        method: 'POST',
-        headers: { apikey: SUPABASE.anonKey, Authorization: 'Bearer ' + SUPABASE.anonKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify(row)
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      R('msg').value = ''; R('consent').checked = false;
-      done();
-    } catch (e3) {
-      const f = $('#rqFail'); f.hidden = false;
-      f.innerHTML = `We couldn’t send your request just now. Check your connection and try again, or <a href="${reserveHref(l)}">use the inquiry form</a> instead.`;
-    } finally { sending = false; $('#rqSend').disabled = false; $('#rqSend').textContent = 'Send request'; }
+    const a = e.target.closest('[data-reserve]'); if (!a || !sel || !sel.s || !window.MLReserve) return;
+    e.preventDefault(); hideTip(); MLReserve.open({ lot: PLAN.lots[sel.i] });
   });
 
   // ---- start ----
